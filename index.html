@@ -1,0 +1,2001 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>My Phone</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#0a0a0f;overflow:hidden;overscroll-behavior:none}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+  svg{display:block}
+
+  /* the phone is designed at 390x844 and scaled to fit any screen */
+  #phone{position:absolute;left:50%;top:50%;width:390px;height:844px;margin:-422px 0 0 -195px;transform:scale(var(--k,1));
+    transform-origin:center;overflow:hidden;background:#000}
+  @media (min-width:500px){#phone{border-radius:52px;box-shadow:0 0 0 11px #1b1b22,0 0 0 13px #2c2c36,0 40px 90px rgba(0,0,0,.7)}}
+
+  /* ---------- status bar ---------- */
+  #status{position:absolute;top:0;left:0;right:0;height:54px;z-index:50;pointer-events:none;font-weight:600;font-size:17px;color:#fff}
+  #status .l{position:absolute;left:49px;top:19px}
+  #status .r{position:absolute;right:29px;top:21px;display:flex;gap:6px;align-items:center}
+  #sbC{display:none}
+  #phone[data-screen="lock"] #sbT{display:none}
+  #phone[data-screen="lock"] #sbC{display:inline}
+  .batt{position:relative;width:28px;height:13px;border-radius:4px;display:grid;place-items:center;
+    background:linear-gradient(90deg,#fff var(--p,50%),rgba(255,255,255,.5) var(--p,50%))}
+  .batt b{font-size:10px;color:#000;font-weight:700}
+  .batt::after{content:"";position:absolute;right:-3px;top:4px;width:2px;height:5px;border-radius:0 2px 2px 0;background:rgba(255,255,255,.5)}
+  #island{position:absolute;top:11px;left:50%;width:112px;height:32px;margin-left:-56px;background:#000;border-radius:20px;z-index:60;cursor:pointer}
+  #homebar{position:absolute;bottom:0;left:0;right:0;height:30px;z-index:70;display:flex;justify-content:center;align-items:flex-end;padding-bottom:8px;cursor:pointer}
+  #homebar i{display:block;width:134px;height:5px;border-radius:3px;background:#fff}
+
+  /* ---------- wallpapers ---------- */
+  .wall{position:absolute;inset:0;background-size:cover;background-position:center}
+  #homeWall{background-image:
+    radial-gradient(150px 120px at 18% 78%,rgba(20,22,30,.55),transparent 70%),
+    radial-gradient(180px 140px at 80% 60%,rgba(25,27,36,.5),transparent 70%),
+    radial-gradient(160px 110px at 60% 28%,rgba(255,255,255,.22),transparent 70%),
+    linear-gradient(#c9cdcf 0%,#979ba1 32%,#5b606a 62%,#2c303a 100%)}
+  #lockWall{background-image:
+    radial-gradient(180px 160px at 30% 70%,rgba(30,30,36,.5),transparent 70%),
+    radial-gradient(160px 140px at 78% 38%,rgba(255,255,255,.14),transparent 70%),
+    linear-gradient(#7c8187 0%,#62666d 45%,#44484f 100%)}
+
+  /* ---------- home ---------- */
+  #home{position:absolute;inset:0}
+  .grid{position:absolute;top:79px;left:0;right:0;display:grid;grid-template-columns:repeat(4,90px);justify-content:center;row-gap:15px}
+  .app{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;position:relative;font-size:12.5px;transition:transform .15s}
+  .app:active{transform:scale(.92)}
+  .app .lbl{display:flex;align-items:center;gap:3px;text-shadow:0 1px 3px rgba(0,0,0,.45);white-space:nowrap;height:14px;line-height:14px}
+  .tile{position:relative;width:63px;height:63px;border-radius:15px;overflow:hidden;display:grid;place-items:center;flex:none}
+  .tile svg{width:100%;height:100%}
+  .badge{position:absolute;top:-9px;right:-9px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#ff3b30;color:#fff;
+    font-size:16px;font-weight:600;display:grid;place-items:center;z-index:3;box-shadow:0 0 0 1px rgba(0,0,0,.05)}
+  .tw{position:relative}
+  .spot{position:absolute;top:680px;left:50%;margin-left:-39px;width:78px;height:28px;border-radius:14px;background:rgba(40,44,52,.55);
+    border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:600;backdrop-filter:blur(10px)}
+  .dock{position:absolute;left:12px;right:12px;bottom:14px;height:104px;border-radius:40px;background:rgba(210,214,220,.28);
+    border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);display:flex;justify-content:space-around;align-items:center;padding:0 8px}
+  .dock .lbl{display:none}
+  .dock .app{gap:0}
+
+  /* ---------- app windows ---------- */
+  .appwin{position:absolute;inset:0;z-index:30;background:#000;color:#fff;transform:scale(.9);opacity:0;pointer-events:none;border-radius:46px;
+    transition:transform .35s cubic-bezier(.25,.9,.3,1),opacity .25s}
+  .appwin.open{transform:none;opacity:1;pointer-events:auto;border-radius:0}
+  .appwin.slide{transform:translateX(100%);opacity:1;border-radius:0}
+  .appwin.slide.open{transform:none}
+
+  /* ---------- Messages list ---------- */
+  .circ{position:absolute;width:43px;height:43px;border-radius:22px;background:rgba(44,44,48,.9);display:grid;place-items:center;z-index:5;cursor:pointer}
+  .edit{position:absolute;left:16px;top:59px;width:62px;height:43px;border-radius:22px;background:rgba(44,44,48,.9);display:grid;place-items:center;font-size:17px;z-index:5;cursor:pointer}
+  .mtitle{position:absolute;top:59px;left:0;right:0;height:43px;display:grid;place-items:center;font-size:20px;font-weight:600;z-index:4}
+  .fbtn{right:16px;top:59px}
+  .fbtn .nb{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#0a84ff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  #msList{position:absolute;inset:0;overflow-y:auto;padding:118px 0 140px}
+  #msList::-webkit-scrollbar{display:none}
+  .topfade{position:absolute;top:0;left:0;right:0;height:112px;background:linear-gradient(#000 55%,rgba(0,0,0,0));z-index:3;pointer-events:none}
+  .pins{display:flex;flex-wrap:wrap;padding:4px 4px 6px}
+  .pin{width:33.33%;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;padding:4px 2px}
+  .pin .pl{font-size:13.5px;color:#c7c7cc;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .av{flex:none;border-radius:50%;background:linear-gradient(#55507d,#2f2c52);background-size:cover;background-position:center;display:grid;place-items:center;overflow:hidden;color:#fff;font-weight:600}
+  .av svg{width:62%;height:62%}
+  .av.big{width:87px;height:87px;box-shadow:0 0 22px rgba(255,200,120,.12)}
+  .av.big.letter{font-size:34px}
+  .av.row{width:45px;height:45px;font-size:21px}
+  .av.sm{width:40px;height:40px;font-size:18px}
+  .av.hdr{width:58px;height:58px;font-size:26px}
+  .mrow{display:flex;gap:12px;padding:12px 0 0 26px;cursor:pointer}
+  .mrow:active{background:#111}
+  .mrow .bd{flex:1;min-width:0;padding:0 16px 12px 0;border-bottom:1px solid #2a2a2d}
+  .mrow .t1{display:flex;justify-content:space-between;align-items:baseline}
+  .mrow .nm{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mrow .dt{font-size:14.5px;color:#8e8e93;white-space:nowrap;display:flex;gap:6px;align-items:center;padding-left:8px}
+  .mrow .dt s{text-decoration:none;color:#5a5a5f;font-size:18px;line-height:1}
+  .mrow .pv{font-size:15px;color:#8e8e93;line-height:1.28;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .botfade{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(rgba(0,0,0,0),#000 70%);z-index:3;pointer-events:none}
+  .searchbar{position:absolute;left:26px;bottom:26px;width:274px;height:46px;border-radius:23px;background:rgba(48,48,52,.85);backdrop-filter:blur(18px);
+    display:flex;align-items:center;gap:10px;padding:0 16px;font-size:19px;color:#8e8e93;z-index:5}
+  .searchbar .sp{flex:1}
+  .compose{position:absolute;right:30px;bottom:26px;width:46px;height:46px;border-radius:23px;background:rgba(48,48,52,.85);display:grid;place-items:center;z-index:5;cursor:pointer}
+
+  /* ---------- conversation ---------- */
+  .chd{position:absolute;top:0;left:0;right:0;height:170px;background:linear-gradient(#000 52%,rgba(0,0,0,0));z-index:6;pointer-events:none}
+  .chd>*{pointer-events:auto}
+  .cback{left:16px;top:59px}.cvid{right:16px;top:59px}
+  .cmid{position:absolute;left:0;right:0;top:58px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+  .cmid .av{box-shadow:0 0 0 2px #000}
+  .npill{margin-top:-4px;min-height:36px;padding:7px 22px;border-radius:24px;background:rgba(58,58,62,.82);backdrop-filter:blur(16px);text-align:center;line-height:1.2}
+  .npill b{font-size:17px;font-weight:700}
+  .npill small{display:block;font-size:13.5px;color:#a1a1a6;margin-top:1px}
+  #cvMsgs{position:absolute;inset:0;overflow-y:auto;padding:178px 16px 104px;display:flex;flex-direction:column}
+  #cvMsgs::-webkit-scrollbar{display:none}
+  .b{position:relative;max-width:78%;padding:8px 15px 9px;border-radius:21px;font-size:17px;line-height:1.26;word-wrap:break-word;margin-top:3px;animation:pop .2s ease-out}
+  .b.gap{margin-top:13px}
+  .b.them{background:#26262a;align-self:flex-start}
+  .b.me{background:#4a92f0;align-self:flex-end}
+  .b.tail::before,.b.tail::after{content:"";position:absolute;bottom:0;height:21px}
+  .b.them.tail::before{left:-7px;width:20px;background:#26262a;border-bottom-right-radius:16px 14px}
+  .b.them.tail::after{left:-26px;width:26px;background:#000;border-bottom-right-radius:10px}
+  .b.me.tail::before{right:-7px;width:20px;background:#4a92f0;border-bottom-left-radius:16px 14px}
+  .b.me.tail::after{right:-26px;width:26px;background:#000;border-bottom-left-radius:10px}
+  .b.typing{letter-spacing:4px;color:#8e8e93;padding:6px 16px 10px}
+  .qwrap{display:flex;flex-direction:column;margin-top:18px;max-width:80%}
+  .qwrap.left{align-self:flex-start}.qwrap.right{align-self:flex-end}
+  .quote{border:2px solid #3a3a3e;color:#a8a8ad;font-size:15px;padding:7px 14px;border-radius:20px;line-height:1.25}
+  .qcurve{width:34px;height:30px;margin:2px 0 -8px 22px;border-left:3px solid #3a3a3e;border-bottom:3px solid #3a3a3e;border-bottom-left-radius:28px}
+  .qwrap.right .qcurve{margin:2px 22px -8px auto;border-left:0;border-right:3px solid #3a3a3e;border-bottom-left-radius:0;border-bottom-right-radius:28px}
+  .qwrap+.b{margin-top:0}
+  .lab{align-self:flex-end;font-size:13.5px;color:#8e8e93;margin:4px 6px 0 0}
+  .lab b{font-weight:600}
+  .ibar{position:absolute;left:0;right:0;bottom:0;height:96px;background:linear-gradient(rgba(0,0,0,0),#000 45%);z-index:6}
+  .plus{position:absolute;left:16px;bottom:26px;width:42px;height:42px;border-radius:21px;background:#2a2a2d;display:grid;place-items:center;z-index:7;cursor:pointer}
+  .ipill{position:absolute;left:68px;right:16px;bottom:26px;height:42px;border-radius:21px;background:#161618;border:1px solid #333337;z-index:7;display:flex;align-items:center;padding:0 6px 0 16px}
+  .ipill input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;font-size:17px;-webkit-user-select:text;user-select:text}
+  .ipill input::placeholder{color:#6e6e73}
+  .sbtn{flex:none;width:32px;height:32px;border-radius:16px;display:grid;place-items:center;cursor:pointer}
+  .sbtn.has{background:#0a84ff}
+  .sbtn .wave{display:block}.sbtn .arr{display:none}
+  .sbtn.has .wave{display:none}.sbtn.has .arr{display:block}
+  .pov{position:absolute;right:16px;bottom:76px;z-index:8;height:28px;padding:0 12px;border-radius:14px;background:rgba(58,58,62,.9);
+    backdrop-filter:blur(12px);display:flex;align-items:center;gap:5px;font-size:13px;color:#aeaeb2;cursor:pointer}
+  .pov b{color:#fff;font-weight:700}
+  .pov.me b{color:#6aa8ff}
+  .pov i{font-style:normal;color:#8e8e93}
+  .sbtn.has.them{background:#58585c}
+  .sep{align-self:center;font-size:13.5px;color:#8e8e93;margin:26px 0 12px}
+  .sep b{font-weight:600}
+  .mb{border:0;border-radius:9px;background:#2c2c2e;color:#0a84ff;font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer}
+  .mline.sub2{margin-top:6px}
+  .side.tm{background:#3a3a3e;color:#c7c7cc;text-align:center;padding:7px 0;border-radius:12px;font-size:13px;font-weight:700}
+  #cvMsgs{-webkit-touch-callout:none}
+  #cvMsgs>*{flex-shrink:0}
+  .b.pic img{min-height:60px}
+  .b.me.pic,.b.them.pic{padding:0;background:transparent;border-radius:20px;overflow:hidden;line-height:0;max-width:78%}
+  .b.pic img{display:block;width:100%;height:auto;max-height:360px;object-fit:cover}
+  #cvMenu{position:absolute;inset:0;z-index:25;display:none}
+  #cvMenu.show{display:block}
+  #cvMenu .cb2{position:absolute;inset:0}
+  .cmenu{position:absolute;border-radius:18px;background:rgba(46,46,50,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:0 10px 34px rgba(0,0,0,.55);overflow:hidden;animation:pop .16s ease-out}
+  .cmenu div{padding:13px 18px;font-size:16.5px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
+  .cmenu div:last-child{border-bottom:0}
+  .cmenu div:active{background:rgba(255,255,255,.08)}
+  .cmenu .del{color:#ff453a}
+  .rchip{position:absolute;left:68px;right:16px;bottom:74px;z-index:8;display:none;align-items:center;gap:8px;padding:6px 6px 6px 12px;
+    border-radius:14px;background:rgba(40,40,44,.96);font-size:13px;color:#aeaeb2}
+  .rchip.show{display:flex}
+  .rchip span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rchip b{color:#fff;font-weight:600}
+  .rchip i{font-style:normal;padding:2px 9px;cursor:pointer;font-size:16px;color:#8e8e93}
+  .npill{pointer-events:auto;cursor:pointer}
+  .cmenu div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .av.gav{width:30px;height:30px;font-size:13px;position:relative;z-index:2}
+  .gsp{flex:none;width:30px}
+  .grow{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;margin-top:3px;max-width:100%}
+  .grow .b.them{align-self:auto;max-width:268px;margin-top:0}
+  .gname{align-self:flex-start;margin:13px 0 3px 38px;font-size:12.5px;color:#8e8e93}
+  .qwrap+.grow{margin-top:0}
+  .stack{display:flex;padding-left:14px}
+  .av.hdr2{width:44px;height:44px;margin-left:-14px;border:2px solid #000;font-size:18px}
+  .mline input[type=color]{flex:none;width:44px;height:30px;padding:0;background:none}
+  .mline.sub select{flex:1;min-width:0;background:#262628;color:#aeaeb2;border:0;border-radius:8px;padding:6px 8px;font-size:13px;margin-top:6px;color-scheme:dark}
+  /* ---- light apps (X, Instagram) ---- */
+  #phone[data-screen="x"] #status,#phone[data-screen="ig"] #status{color:#000}
+  #phone[data-screen="x"] #homebar i,#phone[data-screen="ig"] #homebar i{background:#000}
+  #phone[data-screen="x"] .batt,#phone[data-screen="ig"] .batt{background:linear-gradient(90deg,#000 var(--p,50%),rgba(0,0,0,.3) var(--p,50%))}
+  #phone[data-screen="x"] .batt b,#phone[data-screen="ig"] .batt b{color:#fff}
+  #phone[data-screen="x"] .batt::after,#phone[data-screen="ig"] .batt::after{background:rgba(0,0,0,.4)}
+  .light{background:#fff;color:#0f1419}
+  .ph{background-size:cover;background-position:center}
+  .avc{border-radius:50%;background-size:cover;background-position:center;display:grid;place-items:center;overflow:hidden;flex:none}
+  .avc svg{width:62%;height:62%}
+  /* X */
+  .xtop{position:absolute;top:0;left:0;right:0;background:#fff;z-index:3;border-bottom:1px solid #eff3f4}
+  .xhead{margin-top:54px;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+  .xhead .avc{width:32px;height:32px}.xhead i{width:32px}
+  .xtabs{height:41px;display:flex;align-items:stretch;overflow:hidden;padding-left:4px;position:relative}
+  .xtab{position:relative;display:flex;align-items:center;gap:6px;padding:0 16px;font-size:16.5px;font-weight:700;color:#536471;white-space:nowrap}
+  .xtab.on{color:#0f1419}
+  .xtab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:4px;border-radius:2px;background:#0f1419}
+  .xplus{position:absolute;right:0;top:0;bottom:0;width:56px;display:grid;place-items:center;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 45%);color:#0f1419}
+  .xfeed{position:absolute;top:147px;bottom:80px;left:0;right:0;overflow-y:auto}
+  .xfeed::-webkit-scrollbar{display:none}
+  .xp{display:flex;gap:8px;padding:10px 12px 8px 9px;border-bottom:1px solid #eff3f4}
+  .xp .avc{width:38px;height:38px}
+  .xb{flex:1;min-width:0}
+  .xh{display:flex;align-items:center;gap:4px;font-size:15px;line-height:20px;white-space:nowrap}
+  .xn{font-weight:700;color:#0f1419}
+  .xv{width:17px;height:17px;display:block;flex:none}
+  .xhd{color:#536471;overflow:hidden;text-overflow:ellipsis}
+  .xrt{margin-left:auto;color:#536471;display:flex;gap:6px;align-items:center;font-size:15px}
+  .xt{font-size:15px;line-height:1.3;color:#0f1419;white-space:pre-wrap;word-wrap:break-word;margin-top:2px}
+  .xt .more{color:#1d9bf0;cursor:pointer}
+  .xi{display:grid;gap:2px;border-radius:16px;overflow:hidden;border:1px solid #cfd9de;margin-top:10px}
+  .xi.n1{grid-template-columns:1fr;height:230px}
+  .xi.n2{grid-template-columns:1fr 1fr;height:200px}
+  .xi.n3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:220px}
+  .xi.n3 .ph:first-child{grid-row:span 2}
+  .xi.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:220px}
+  .xa{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:#536471;font-size:13px;padding-right:2px}
+  .xa .it{display:flex;align-items:center;gap:5px;min-width:44px;cursor:pointer}
+  .xa .it.like.on{color:#f91880}.xa .it.like.on svg{fill:#f91880;stroke:#f91880}
+  .xfab{position:absolute;right:12px;top:700px;width:56px;height:56px;border-radius:50%;background:#1d9bf0;display:grid;place-items:center;z-index:4;box-shadow:0 4px 14px rgba(29,155,240,.4);cursor:pointer;color:#fff}
+  .xnav{position:absolute;bottom:0;left:0;right:0;height:80px;background:#fff;border-top:1px solid #eff3f4;display:flex;justify-content:space-around;padding-top:14px;z-index:4}
+  .xnav div{position:relative;width:48px;height:32px;display:grid;place-items:center;color:#0f1419}
+  .xnav .dot{position:absolute;top:-1px;right:8px;width:7px;height:7px;border-radius:50%;background:#1d9bf0}
+  /* Instagram */
+  .igtop{position:absolute;top:0;left:0;right:0;height:100px;padding:54px 16px 0;display:flex;align-items:center;justify-content:space-between;z-index:3;background:#fff;color:#262626}
+  .igun{display:flex;align-items:center;gap:6px;font-size:22px;font-weight:700}
+  .igr2{display:flex;gap:22px;align-items:center}
+  .igscroll{position:absolute;top:100px;bottom:76px;left:0;right:0;overflow-y:auto;background:#fff;color:#000}
+  .igscroll::-webkit-scrollbar{display:none}
+  .igp{display:flex;gap:26px;padding:6px 16px 0;align-items:center}
+  .igav{position:relative;width:86px;height:86px;flex:none;margin-top:34px}
+  .igav .avc{width:86px;height:86px}
+  .ignote{position:absolute;top:-36px;left:-4px;max-width:92px;background:#fff;border-radius:18px;padding:7px 11px;font-size:13px;line-height:1.1;color:#737373;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.18);z-index:2}
+  .ignote::after{content:"";position:absolute;left:18px;bottom:-8px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .igplus{position:absolute;right:-2px;bottom:0;width:26px;height:26px;border-radius:50%;background:#262626;border:2px solid #fff;color:#fff;display:grid;place-items:center;font-size:18px;line-height:1}
+  .igr{flex:1;padding-top:30px}
+  .igname{font-size:15px;font-weight:600;margin-bottom:8px}
+  .igstats{display:flex;gap:26px}
+  .igstats div{display:flex;flex-direction:column;font-size:15px;line-height:1.15}
+  .igstats b{font-size:20px;font-weight:600}
+  .igbio{padding:10px 16px 0;font-size:15px;white-space:pre-wrap}
+  .igchip{display:inline-flex;align-items:center;gap:6px;margin:12px 16px 0;padding:7px 14px;border:1px solid #dbdbdb;border-radius:20px;font-size:14px;font-weight:600;color:#737373}
+  .igbtns{display:flex;gap:8px;padding:14px 16px 0}
+  .igbtns div{height:32px;border-radius:10px;background:#efeff4;display:grid;place-items:center;font-size:14.5px;font-weight:600;flex:1}
+  .igbtns div.sq{flex:none;width:32px}
+  .igdisc h4{margin:26px 16px 10px;font-size:16px;font-weight:700}
+  .igcard{margin:0 16px;width:148px;border:1px solid #dbdbdb;border-radius:14px;padding:14px 12px;text-align:center}
+  .igcard .stk{display:flex;justify-content:center;height:68px;margin-bottom:8px;position:relative}
+  .igcard .stk .avc{width:56px;height:56px;border:2px solid #fff;position:absolute}
+  .igcard .stk .avc:first-child{left:20px;top:0}.igcard .stk .avc+.avc{left:44px;top:12px}
+  .igcard b{display:block;font-size:14px;line-height:1.2;margin-bottom:10px}
+  .igcard .see{height:32px;border-radius:9px;background:#4a5df9;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600}
+  .ighl{display:flex;gap:18px;padding:20px 16px 0;overflow:hidden}
+  .ighl .hl{width:64px;text-align:center;font-size:12.5px;color:#262626;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .ighl .ring{width:64px;height:64px;border-radius:50%;border:2px solid #dbdbdb;padding:3px;margin-bottom:6px;display:grid;place-items:center}
+  .ighl .ring .ph{width:100%;height:100%;border-radius:50%}
+  .igtabs{display:flex;margin-top:18px;border-bottom:1px solid #dbdbdb}
+  .igtabs div{flex:1;height:44px;display:grid;place-items:center;color:#8e8e8e}
+  .igtabs div.on{color:#000;border-bottom:2px solid #000;margin-bottom:-1px}
+  .iggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px}
+  .iggrid .cell{position:relative;aspect-ratio:1/1;overflow:hidden}
+  .iggrid .cell .ph{position:absolute;inset:0}
+  .iggrid .vid{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.92);display:grid;place-items:center;color:#262626}
+  .ignav{position:absolute;bottom:0;left:0;right:0;height:76px;background:#fff;border-top:1px solid #dbdbdb;display:flex;justify-content:space-around;padding-top:14px;z-index:4;color:#000}
+  .ignav .avc{width:28px;height:28px}
+  /* IG stories */
+  .igav.story::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);z-index:0}
+  .igav.story.cf::before{background:#1ad03f}
+  .igav.story .avc{position:relative;z-index:1;box-shadow:0 0 0 3px #fff}
+  .igplus{z-index:3}
+  .igtray{display:flex;gap:12px;padding:12px 12px 10px;overflow-x:auto}
+  .igtray::-webkit-scrollbar{display:none}
+  .tr{width:72px;text-align:center;font-size:12px;color:#262626;flex:none;cursor:pointer}
+  .tr span.l{display:block;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trw{position:relative;width:68px;height:68px;border-radius:50%;padding:3px;margin:0 auto}
+  .trw.on{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}.trw.cf{background:#1ad03f}.trw.seen{background:#c7c7cc}
+  .trw .avc{width:100%;height:100%;border:2.5px solid #fff}
+  .trplus{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#3b82f6;border:2px solid #fff;color:#fff;display:grid;place-items:center;font-size:16px;line-height:1}
+  .igcaught{display:flex;flex-direction:column;align-items:center;gap:6px;padding:44px 24px;text-align:center;color:#737373;font-size:14px;border-top:1px solid #efefef;margin-top:6px}
+  .igcaught b{color:#262626;font-size:16px}
+  .ignav .avc.on{box-shadow:0 0 0 2px #fff,0 0 0 3.500px #000}
+  #igstory,#igcomp{z-index:33;background:#000;color:#fff}
+  .svmedia,.cpmedia{position:absolute;left:0;right:0;top:56px;bottom:100px;border-radius:22px;overflow:hidden;background:#111}
+  .svmedia .ph,.cpmedia .ph{position:absolute;inset:0}
+  .svbars{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:4px;z-index:3}
+  .svbar{flex:1;height:2.500px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+  .svbar i{display:block;height:100%;width:0;background:#fff}
+  .svbar i.done{width:100%}
+  .svbar i.cur{animation:svfill 5s linear forwards}
+  @keyframes svfill{from{width:0}to{width:100%}}
+  .svwho{position:absolute;top:20px;left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:3;font-size:14px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .svwho .avc{width:34px;height:34px}
+  .svwho span{opacity:.8}
+  .svr{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:22px;line-height:1}
+  .svdots,.svx{cursor:pointer;padding:2px 4px}
+  .svtext{position:absolute;left:16px;right:16px;bottom:34%;text-align:center;font-size:26px;font-weight:800;line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,.45);z-index:2}
+  .svcap{position:absolute;left:16px;right:16px;bottom:70px;font-size:14px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);z-index:2}
+  .svreply{position:absolute;left:10px;bottom:14px;display:flex;align-items:flex-end;gap:6px;z-index:3;max-width:80%}
+  .svreply .avc{width:30px;height:30px}
+  .svreply div:last-child{background:#f4eaea;color:#111;border-radius:18px 18px 18px 4px;padding:8px 12px;font-size:14px;font-weight:500}
+  .svbot{position:absolute;left:14px;right:14px;bottom:36px;height:46px;display:flex;align-items:center;gap:16px}
+  .svpill{flex:1;height:44px;border:1px solid rgba(255,255,255,.55);border-radius:22px;display:flex;align-items:center;padding:0 18px;font-size:15px;color:#e8e8e8;cursor:pointer}
+  .svbot svg{flex:none}
+  .cpclose,.cptool{position:absolute;width:42px;height:42px;border-radius:50%;background:rgba(40,40,44,.75);display:grid;place-items:center;z-index:4;cursor:pointer;font-size:16px;font-weight:700}
+  .cpclose{left:14px;top:12px}
+  .cptool{right:14px}
+  .cpcap{position:absolute;left:14px;bottom:14px;font-size:14px;font-weight:600;z-index:4;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .cptext{position:absolute;left:16px;right:16px;bottom:34%;text-align:center;font-size:26px;font-weight:800;line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,.45);z-index:3}
+  .cpbar{position:absolute;left:12px;right:12px;bottom:36px;height:46px;display:flex;align-items:center;gap:10px}
+  .cpbtn{flex:1;height:44px;border-radius:22px;background:#262626;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer}
+  .cpbtn .avc{width:26px;height:26px;border:1.500px solid #fff}
+  .cpbtn .gs{width:26px;height:26px;border-radius:50%;background:#1ad03f;display:grid;place-items:center;font-size:14px}
+  .cpgo{flex:none;width:46px;height:46px;border-radius:50%;background:#4a5df9;display:grid;place-items:center;cursor:pointer}
+  /* IG feed */
+  .ipost{padding-bottom:4px}
+  .iph{display:flex;align-items:center;gap:10px;padding:10px 14px}
+  .iph .avc{width:36px;height:36px}
+  .iph .t{flex:1;min-width:0;line-height:1.25}
+  .iph .t b{font-size:15px;font-weight:700;display:flex;align-items:center;gap:5px}
+  .iph .t small{display:flex;align-items:center;gap:4px;font-size:13.500px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ipcar{position:relative}
+  .ipscroll{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:4/5}
+  .ipscroll::-webkit-scrollbar{display:none}
+  .ipscroll .ph{flex:none;width:100%;height:100%;scroll-snap-align:center}
+  .ipcnt{position:absolute;top:14px;right:14px;background:rgba(20,20,20,.78);color:#fff;border-radius:14px;padding:5px 11px;font-size:13px;font-weight:600}
+  .ipacts{display:flex;align-items:center;gap:18px;padding:10px 14px 4px}
+  .ipacts .it{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;cursor:pointer}
+  .ipacts .sp{flex:1}
+  .ipacts .it.like.on svg{fill:#ff3040;stroke:#ff3040}
+  .ipdots{display:flex;justify-content:center;gap:4px;padding:4px 0 2px}
+  .ipdots i{width:6px;height:6px;border-radius:50%;background:#c7c7c7}.ipdots i.on{background:#0095f6}
+  .ipcap{padding:2px 14px;font-size:14.500px;line-height:1.3}
+  .ipcom{padding:2px 14px;font-size:14px;color:#737373}
+  .iptime{padding:2px 14px 14px;font-size:12px;color:#737373}
+  /* IG dark theme */
+  #phone[data-screen="ig"][data-igdark="1"] #status{color:#fff}
+  #phone[data-screen="ig"][data-igdark="1"] #homebar i{background:#fff}
+  #phone[data-screen="ig"][data-igdark="1"] .batt{background:linear-gradient(90deg,#fff var(--p,50%),rgba(255,255,255,.5) var(--p,50%))}
+  #phone[data-screen="ig"][data-igdark="1"] .batt b{color:#000}
+  #phone[data-screen="ig"][data-igdark="1"] .batt::after{background:rgba(255,255,255,.5)}
+  #igapp.dark,#igapp.dark .igtop,#igapp.dark .igscroll,#igapp.dark .ignav{background:#0c1014;color:#f5f5f5}
+  #igapp.dark .igun{color:#f5f5f5}
+  #igapp.dark .ignav{border-top-color:#262b30}
+  #igapp.dark .igbtns div{background:#25292e}
+  #igapp.dark .igchip{border-color:#363b40;color:#a8a8a8}
+  #igapp.dark .ighl .hl,#igapp.dark .tr{color:#e8e8e8}
+  #igapp.dark .ighl .ring{border-color:#363b40}
+  #igapp.dark .igtabs{border-bottom-color:#262b30}
+  #igapp.dark .igtabs div.on{color:#fff;border-bottom-color:#fff}
+  #igapp.dark .ignote{background:#25292e;color:#c7c7c7}
+  #igapp.dark .ignote::after{background:#25292e}
+  #igapp.dark .igplus{border-color:#0c1014;background:#f5f5f5;color:#000}
+  #igapp.dark .igav.story .avc{box-shadow:0 0 0 3px #0c1014}
+  #igapp.dark .trw .avc{border-color:#0c1014}
+  #igapp.dark .trplus{border-color:#0c1014;background:#fff;color:#000}
+  #igapp.dark .igcaught{border-top-color:#262b30;color:#a8a8a8}
+  #igapp.dark .igcaught b{color:#f5f5f5}
+  #igapp.dark .ignav .avc.on{box-shadow:0 0 0 2px #0c1014,0 0 0 3.500px #fff}
+  #igapp.dark .ipdots i{background:#4a4f55}#igapp.dark .ipdots i.on{background:#0095f6}
+  /* IG direct messages */
+  .ignav>div{position:relative}
+  .nbadge2{position:absolute;top:-6px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:#ff3040;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+  .dmsearch{margin:4px 16px 10px;height:38px;border-radius:12px;background:#efeff4;display:flex;align-items:center;gap:8px;padding:0 12px;color:#737373;font-size:15px}
+  .dmrow{display:flex;gap:12px;align-items:center;padding:9px 16px;cursor:pointer}
+  .dmrow .avc{width:58px;height:58px}
+  .dmrow .t{flex:1;min-width:0;line-height:1.3}
+  .dmrow .t b{display:block;font-size:15.500px;font-weight:600}
+  .dmrow .t span{display:block;font-size:14px;color:#737373;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dmrow.un .t span{color:inherit;font-weight:600}
+  .dmrow .dot{width:9px;height:9px;border-radius:50%;background:#0095f6;flex:none}
+  .dmhead2{display:flex;align-items:center;gap:14px;font-size:22px;font-weight:700}
+  #igapp.dark .dmsearch{background:#25292e;color:#a8a8a8}
+  #igapp.dark .dmrow .t span{color:#a8a8a8}
+  #igapp.dark .dmrow.un .t span{color:#fff}
+  #igdm{z-index:32;background:#0c1014;color:#fff;--me:#6a5af9;--meT:#fff;--them:#262b30;--themT:#fff}
+  #igdm.light{background:#fff;color:#000;--them:#efefef;--themT:#000}
+  #igdm.hearts{--me:#e6d8ff;--meT:#241046;--them:rgba(255,255,255,.15);--themT:#fff;
+    background:radial-gradient(150px 190px at 28% 30%,rgba(255,60,95,.8),transparent 70%),radial-gradient(130px 170px at 90% 66%,rgba(255,50,105,.75),transparent 70%),radial-gradient(180px 210px at 8% 86%,rgba(175,40,235,.75),transparent 70%),radial-gradient(150px 160px at 78% 10%,rgba(125,45,235,.65),transparent 70%),linear-gradient(#1a0a52,#2b0f7c 60%,#1a0a52)}
+  .dmhead{position:absolute;top:0;left:0;right:0;height:112px;padding:54px 14px 0;display:flex;align-items:center;gap:12px;z-index:5}
+  .dmhead .bk{cursor:pointer;padding:6px 4px}
+  .dmhead .avc{width:46px;height:46px;border:2px solid rgba(255,255,255,.25)}
+  .dmhead .who{flex:1;min-width:0;line-height:1.2}
+  .dmhead .who b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dmhead .who span{font-size:14px;opacity:.7}
+  .dmhead .ic{display:flex;gap:18px;align-items:center}
+  #dmMsgs{position:absolute;top:112px;bottom:96px;left:0;right:0;overflow-y:auto;padding:8px 14px 12px;display:flex;flex-direction:column;-webkit-touch-callout:none}
+  #dmMsgs::-webkit-scrollbar{display:none}
+  #dmMsgs>*{flex-shrink:0}
+  .dmb{max-width:76%;padding:10px 16px;border-radius:22px;font-size:17px;line-height:1.25;margin-top:6px;word-wrap:break-word;animation:pop .2s ease-out}
+  .dmb.me{align-self:flex-end;background:var(--me);color:var(--meT)}
+  .dmb.them{align-self:flex-start;background:var(--them);color:var(--themT)}
+  .dmb.emo{font-size:34px;padding:6px 18px;line-height:1.2;border-radius:30px}
+  .dmlab{font-size:15px;margin:18px 6px 6px;opacity:.95}
+  .dmlab.me,.dmstory.me,.dmunav.me,.dmpic.me{align-self:flex-end}
+  .dmlab.them,.dmstory.them,.dmunav.them,.dmpic.them{align-self:flex-start}
+  .dmunav{display:flex;align-items:center;gap:10px;margin:0 6px 8px;font-size:17px}
+  .dmunav i{width:5px;height:24px;border-radius:3px;background:rgba(255,255,255,.65)}
+  #igdm.light .dmunav i{background:#a8a8a8}
+  .dmstory{width:104px;height:184px;border-radius:16px;overflow:hidden;position:relative;margin:2px 6px 8px;flex:none}
+  .dmstory .ph{position:absolute;inset:0}
+  .dmment{display:flex;gap:10px;align-items:flex-start;margin:18px 0 6px;max-width:94%;align-self:flex-start}
+  .dmment .avc{width:30px;height:30px;margin-top:1px}
+  .dmment .tx{font-size:16.500px;line-height:1.35}
+  .dmment .tx>div+div{margin-top:4px}
+  .dmbig{width:166px;height:262px;border-radius:22px;overflow:hidden;position:relative;margin:6px 0 4px;flex:none}
+  .dmbig.me{align-self:flex-end}
+  .dmbig .ph{position:absolute;inset:0}
+  .dmsep{align-self:center;font-size:14px;text-transform:uppercase;opacity:.85;margin:24px 0 10px}
+  .dmshare{display:flex;align-items:flex-end;gap:10px;margin:8px 0}
+  .dmshare.me{align-self:flex-end;flex-direction:row-reverse}.dmshare.them{align-self:flex-start}
+  .dmcard{position:relative;width:236px;height:330px;border-radius:22px;overflow:hidden;background:#222}
+  .dmcard .ph{position:absolute;inset:0}
+  .dmcard .ct{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:16px;z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .dmcard .ct .avc{width:34px;height:34px}
+  .dmcard .play{position:absolute;inset:0;display:grid;place-items:center;z-index:1;color:#fff}
+  .dmside{display:flex;flex-direction:column;gap:10px}
+  .dmside div{width:44px;height:44px;border-radius:50%;background:rgba(120,120,140,.35);display:grid;place-items:center;color:inherit}
+  .dmpic{margin-top:6px;border-radius:22px;overflow:hidden;width:220px;line-height:0}
+  .dmpic img{display:block;width:100%;height:auto}
+  .dmbar{position:absolute;left:12px;right:12px;bottom:34px;height:52px;border-radius:26px;background:rgba(255,255,255,.14);display:flex;align-items:center;gap:12px;padding:0 14px 0 6px;z-index:5}
+  #igdm.light .dmbar{background:#efefef}
+  .dmcam{flex:none;width:40px;height:40px;border-radius:50%;background:#e6d8ff;color:#241046;display:grid;place-items:center;cursor:pointer}
+  #igdm:not(.hearts):not(.light) .dmcam{background:#6a5af9;color:#fff}
+  #igdm.light .dmcam{background:#6a5af9;color:#fff}
+  .dmbar input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:inherit;font-size:17px;-webkit-user-select:text;user-select:text}
+  .dmbar input::placeholder{color:rgba(255,255,255,.55)}
+  #igdm.light .dmbar input::placeholder{color:#8e8e8e}
+  .dmbar .ic{display:flex;gap:16px;align-items:center;flex:none}
+  .dmbar .ic>*{cursor:pointer}
+  .dmbar .snd{font-weight:700;color:#0095f6;font-size:16px;cursor:pointer;display:none}
+  .dmbar.has .ic>:not(:last-child){display:none}.dmbar.has .snd{display:block}.dmbar.has.them .snd{color:#8e8e8e}
+  #dmMenu{position:absolute;inset:0;z-index:25;display:none}
+  #dmMenu.show{display:block}
+  #dmMenu .cb2{position:absolute;inset:0}
+  .btnrow.wrap{flex-wrap:wrap}.btnrow.wrap .btn{flex:1 1 45%}
+  /* editor extras */
+  .fld.ta{display:block;padding:10px 12px}
+  .fld.ta textarea{width:100%;background:#262628;border:0;border-radius:10px;color:#fff;font-size:15px;padding:10px;outline:none;resize:vertical;-webkit-user-select:text;user-select:text;font-family:inherit}
+  @keyframes pop{from{transform:translateY(8px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+
+  /* ---------- lock screen ---------- */
+  #lock{position:absolute;inset:0;z-index:40;transition:transform .45s cubic-bezier(.3,.8,.2,1),opacity .45s}
+  #lock.gone{transform:translateY(-104%);opacity:0;pointer-events:none}
+  .ldate{position:absolute;top:78px;width:100%;text-align:center;font-size:22px;font-weight:600;color:rgba(255,255,255,.92)}
+  .ltime{position:absolute;top:98px;width:100%;text-align:center;font-size:124px;font-weight:800;letter-spacing:-3px;line-height:1.1;
+    color:rgba(232,232,238,.62);text-shadow:0 1px 0 rgba(255,255,255,.55),0 3px 10px rgba(0,0,0,.28)}
+  .nch{position:absolute;top:228px;left:24px;right:20px;height:44px;display:flex;justify-content:space-between;align-items:center}
+  .nch h2{margin:0;font-size:27px;font-weight:500}
+  .nch button{width:34px;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.3);background:rgba(120,120,128,.4);color:#fff;font-size:17px;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(10px)}
+  .nlist{position:absolute;top:282px;left:0;right:0;bottom:118px;overflow-y:auto;padding:4px 14px 40px;touch-action:pan-y}
+  .nlist::-webkit-scrollbar{display:none}
+  .ncard{position:relative;display:flex;gap:14px;padding:14px 16px;border-radius:30px;margin-bottom:16px;
+    background:rgba(118,120,126,.5);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3)}
+  .ncard.stack{margin-bottom:34px}
+  .ncard.stack::before,.ncard.stack::after{content:"";position:absolute;top:100%;height:9px;background:rgba(118,120,126,.4);border:1px solid rgba(255,255,255,.14);border-top:0}
+  .ncard.stack::before{left:16px;right:16px;margin-top:-1px;border-radius:0 0 20px 20px}
+  .ncard.stack::after{left:32px;right:32px;margin-top:8px;height:8px;background:rgba(118,120,126,.28);border-radius:0 0 18px 18px}
+  .nic{position:relative;width:48px;height:48px;flex:none;margin-top:2px}
+  .nic .tile{transform:scale(.762);transform-origin:0 0}
+  .nbadge{position:absolute;top:-9px;right:-11px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:#fff;color:#000;font-size:15px;font-weight:700;display:grid;place-items:center;z-index:3;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .ntx{flex:1;min-width:0;font-size:16px;line-height:1.28}
+  .ntx b{display:block;font-weight:600;padding-right:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ntx span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;opacity:.92}
+  .ntime{position:absolute;top:14px;right:18px;font-size:14px;opacity:.75}
+  .nthumb{position:absolute;right:16px;top:44px;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#8a96a8,#3b4350)}
+  .qa{position:absolute;bottom:42px;width:52px;height:52px;border-radius:50%;background:rgba(80,82,90,.6);backdrop-filter:blur(14px);display:grid;place-items:center;z-index:3}
+  .qa.l{left:46px}.qa.r{right:46px}
+  #lockZone{position:absolute;left:0;right:0;bottom:0;height:116px;touch-action:none;z-index:2}
+
+  /* ---------- editor (dark) ---------- */
+  #editor{z-index:31;color-scheme:dark}
+  .edh{position:absolute;top:0;left:0;right:0;padding:56px 14px 10px;display:flex;align-items:center;justify-content:space-between;background:#000;z-index:2;border-bottom:1px solid #26262a}
+  .edh button{border:0;background:none;color:#0a84ff;font-size:17px;font-weight:600;padding:6px 4px;cursor:pointer;min-width:64px;text-align:left}
+  .edh h2{margin:0;font-size:17px;font-weight:700}
+  .edh i{min-width:64px}
+  #edBody{position:absolute;top:106px;bottom:0;left:0;right:0;overflow-y:auto;padding:6px 16px 60px}
+  .sec{margin:22px 4px 8px;font-size:13px;color:#8e8e93;font-weight:600}
+  .card{background:#1c1c1e;border-radius:14px;overflow:hidden}
+  .erow{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid #2c2c2e;cursor:pointer}
+  .erow:last-child{border-bottom:0}
+  .erow .mid{flex:1;min-width:0}
+  .erow .nm{font-weight:600;font-size:16px}
+  .erow .pv{color:#8e8e93;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .erow .chev{color:#636366;font-size:22px}
+  .fld{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #2c2c2e}
+  .fld:last-child{border-bottom:0}
+  .fld>span{width:88px;font-size:15px;color:#aeaeb2;flex:none}
+  .fld>span[style]{width:auto;flex:1;justify-content:flex-end}
+  .fld input,.fld select{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:16px;color:#fff;text-align:right;-webkit-user-select:text;user-select:text}
+  .fld input[type=color]{flex:none;width:44px;height:30px;padding:0}
+  .fld .mini{flex:none;border:0;border-radius:10px;background:#2c2c2e;color:#0a84ff;font-size:14px;font-weight:600;padding:7px 12px;cursor:pointer;margin-left:auto}
+  .fld .mini.red{color:#ff453a}
+  .mblk{padding:8px 10px;border-bottom:1px solid #2c2c2e}
+  .mblk:last-child{border-bottom:0}
+  .mline{display:flex;gap:8px;align-items:center}
+  .mline input{flex:1;min-width:0;border:0;outline:none;font-size:15px;background:transparent;color:#fff;-webkit-user-select:text;user-select:text}
+  .mline.sub input{font-size:13px;color:#aeaeb2;background:#262628;border-radius:8px;padding:6px 8px;margin-top:6px}
+  .side{flex:none;width:52px;border:0;border-radius:12px;padding:7px 0;font-size:13px;font-weight:700;cursor:pointer}
+  .side.them{background:#2c2c2e;color:#fff}
+  .side.me{background:#4a92f0;color:#fff}
+  .x{border:0;background:none;color:#ff453a;font-size:18px;padding:4px 8px;cursor:pointer}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;margin-top:10px;font-size:16px;font-weight:600;cursor:pointer;background:#1c1c1e;color:#0a84ff}
+  .btn.red{color:#ff453a}
+  .btnrow{display:flex;gap:10px}
+
+  #toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-20px);background:rgba(50,50,54,.95);color:#fff;padding:10px 16px;border-radius:20px;
+    font-size:14px;z-index:90;opacity:0;pointer-events:none;transition:.3s;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="phone" data-screen="lock">
+  <div id="homeWall" class="wall"></div>
+
+  <div id="status">
+    <span class="l"><span id="sbT">8.57</span><span id="sbC">XL</span></span>
+    <span class="r">
+      <svg width="19" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" opacity=".35"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/></svg>
+      <svg width="18" height="13" viewBox="0 0 17 12" fill="currentColor"><path d="M8.5 2.3c2.3 0 4.4.9 6 2.4l1-1.1A10.4 10.4 0 0 0 8.500.8C5.700.8 3.200 1.900 1.500 3.600l1 1.100a8.800 8.800 0 0 1 6-2.400zm0 3.400c1.400 0 2.700.5 3.700 1.400l1-1.100a7.200 7.200 0 0 0-9.400 0l1 1.100c1-.9 2.300-1.400 3.700-1.400zm0 3.300c-.7 0-1.300.3-1.800.7L8.500 11.500l1.800-1.800c-.5-.4-1.100-.7-1.800-.7z"/></svg>
+      <span class="batt" id="batt"><b>34</b></span>
+    </span>
+  </div>
+  <div id="island" title="Tap to lock"></div>
+
+  <!-- HOME -->
+  <div id="home">
+    <div class="grid" id="grid"></div>
+    <div class="spot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>Search</div>
+    <div class="dock" id="dock"></div>
+  </div>
+
+  <!-- MESSAGES LIST -->
+  <div class="appwin" id="msgs">
+    <div class="edit" id="mEdit">Edit</div>
+    <div class="mtitle">Messages</div>
+    <div class="circ fbtn" id="mFilter"><svg width="22" height="18" viewBox="0 0 22 18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 3h18M5 9h12M8.500 15h5"/></svg><span class="nb">1</span></div>
+    <div class="topfade"></div>
+    <div id="msList"></div>
+    <div class="botfade"></div>
+    <div class="searchbar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.500 15.500L21 21"/></svg><span>Search</span><i class="sp"></i><svg width="18" height="24" viewBox="0 0 18 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"><rect x="5" y="1.500" width="8" height="13" rx="4"/><path d="M1.500 11a7.500 7.500 0 0 0 15 0M9 18.500V22"/></svg></div>
+    <div class="compose" id="mCompose"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.500 2.500a2.100 2.100 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></div>
+  </div>
+
+  <!-- CONVERSATION -->
+  <div class="appwin slide" id="convo">
+    <div id="cvMsgs"></div>
+    <div class="chd">
+      <div class="circ cback" id="cBack"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2L3 11l8 9"/></svg></div>
+      <div class="cmid"><div id="cvAv"></div><div class="npill"><b id="cvName"></b><small id="cvSub"></small></div></div>
+      <div class="circ cvid"><svg width="28" height="20" viewBox="0 0 28 20" fill="none" stroke="#fff" stroke-width="2.400" stroke-linejoin="round"><rect x="2" y="2" width="16" height="16" rx="4"/><path d="M18 8l7-4v12l-7-4z"/></svg></div>
+    </div>
+    <div class="ibar"></div>
+    <div class="rchip" id="rchip"><span id="rtxt"></span><i id="rx">✕</i></div>
+    <div id="cvMenu"></div>
+    <div class="plus"><svg width="20" height="20" viewBox="0 0 20 20" stroke="#fff" stroke-width="2.600" stroke-linecap="round"><path d="M10 2v16M2 10h16"/></svg></div>
+    <div class="ipill"><input id="inp" placeholder="iMessage" autocomplete="off">
+      <div class="sbtn" id="sendBtn">
+        <svg class="wave" width="22" height="18" viewBox="0 0 22 18" stroke="#8e8e93" stroke-width="2.600" stroke-linecap="round"><path d="M2 7v4M6.500 3v12M11 6v6M15.500 1.500v15M20 7v4"/></svg>
+        <svg class="arr" width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17V2M2 8l6-6 6 6"/></svg>
+      </div></div>
+  </div>
+
+  <!-- X -->
+  <div class="appwin light" id="xapp">
+    <div class="xtop"><div class="xhead"><div id="xMy"></div><svg width="26" height="26" viewBox="0 0 24 24"><path fill="#0f1419" d="M18.244 2.250h3.308l-7.227 8.260 8.502 11.240H16.170l-5.214-6.817L4.990 21.750H1.680l7.730-8.835L1.254 2.250H8.080l4.713 6.231zm-1.161 17.520h1.833L7.084 4.126H5.117z"/></svg><i></i></div>
+      <div class="xtabs" id="xTabs"></div></div>
+    <div class="xfeed" id="xFeed"></div>
+    <div class="xfab" id="xFab"><svg width="26" height="26" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.600" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></div>
+    <div class="xnav" id="xNav"></div>
+  </div>
+
+  <!-- INSTAGRAM -->
+  <div class="appwin light" id="igapp">
+    <div class="igtop" id="igTop"></div>
+    <div class="igscroll" id="igScroll"></div>
+    <div class="ignav" id="igNav"></div>
+  </div>
+  <div class="appwin slide" id="igdm"></div>
+  <div class="appwin" id="igstory"></div>
+  <div class="appwin" id="igcomp"></div>
+
+  <!-- EDITOR -->
+  <div class="appwin" id="editor">
+    <div class="edh"><button id="edBack">Done</button><h2 id="edTitle">Edit phone</h2><i></i></div>
+    <div id="edBody"></div>
+  </div>
+
+  <!-- LOCK -->
+  <div id="lock">
+    <div class="wall" id="lockWall"></div>
+    <div class="ldate" id="lkDate"></div>
+    <div class="ltime" id="lkTime"></div>
+    <div class="nch" id="ncHead"><h2>Notification Center</h2><button id="nclear">✕</button></div>
+    <div class="nlist" id="nlist"></div>
+    <div class="qa l"><svg width="22" height="26" viewBox="0 0 24 28" fill="#fff"><path d="M7 1h10v5l-2 2v3H9V8L7 6zM9 13h6v12a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/></svg></div>
+    <div class="qa r"><svg width="26" height="22" viewBox="0 0 26 22" fill="#fff"><path d="M9 1L7.500 3.500H4a3 3 0 0 0-3 3V18a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V6.500a3 3 0 0 0-3-3h-3.500L17 1zm4 6.500a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg></div>
+    <div id="lockZone"></div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="homebar"><i></i></div>
+</div>
+
+<script>
+/* =========================================================
+   YOUR CONTENT. Easiest way to change it: open Settings in the phone.
+   Names, numbers and texts below were swapped for safe placeholders.
+   ========================================================= */
+const CONFIG = {
+  battery: 34,
+  chats: [
+    { id: 1, name: 'Bestie❤️', sub: 'Jakarta', pinned: true, avatar: 'person', photo: '', date: '7.46 PM', msgs: [
+      { me: true,  t: 'yesss', quote: 'Tomorrow right?' },
+      { me: true,  t: 'not feeling great, everything tastes weird', quote: 'Want me to buy you something?' },
+      { me: false, t: 'Aww poor you' },
+      { me: false, t: 'Did you get some medicine?' },
+      { me: false, t: 'I got a box of 6 donuts, ate 2, the rest is gone already 😂' },
+      { me: true,  t: 'lol' },
+      { me: true,  t: 'on the way to grab some soup', label: 'Read 7.46 PM' },
+      { me: false, t: 'Which place?' },
+      { me: false, t: 'Take care ok' } ] },
+    { id: 2, name: 'Family❤️ group❤️ ch...', sub: '', pinned: true, group: true, avatar: 'group', photo: '', date: 'Yesterday',
+      members: [ { id: 1, name: 'Bestie❤️', color: '#e8845c' }, { id: 2, name: 'Kiddo❤️', color: '#6aa38f' } ],
+      msgs: [ { me: false, from: 1, t: 'Miss you all ❤️' }, { me: false, from: 2, t: 'Mama 😘' } ] },
+    { id: 3, name: 'Kiddo💙', sub: '', pinned: true, avatar: 'person', photo: '', date: 'Yesterday', msgs: [ { me: false, t: 'Mama 😘' } ] },
+    { id: 4, name: 'Sample Insurance', avatar: 'person', photo: '', date: '23/09/26', msgs: [ { me: false, t: 'Nsbh Yth. Terima kasih atas pembayaran premi 000012345678 sebesar Rp1.250.000 jth tempo 14/10/26.' } ] },
+    { id: 5, name: 'Apple', avatar: 'person', photo: '', date: '07/09/26', msgs: [ { me: false, t: '[Apple]Your Apple Account code is: 123456. Do not share it with anyone.' } ] },
+    { id: 6, name: '555', avatar: 'person', photo: '', date: '03/05/26', msgs: [ { me: false, t: 'Anda masih memiliki bonus dari pembelian pulsa isi ulang. Segera aktifkan bonus Anda di bit.ly/xlbns' } ] },
+    { id: 7, name: 'Sis💙', avatar: 'letter', photo: '', date: '20/01/26', msgs: [ { me: false, t: 'Ok' } ] },
+    { id: 8, name: 'City Hospital', avatar: 'letter', photo: '', date: '17/10/25', msgs: [ { me: false, t: 'Info: Nmr ini menghubungi anda pada 17/10/25 15:26.' } ] },
+    { id: 9, name: '+1 (555) 010-0199', avatar: 'person', photo: '', date: '04/09/25', msgs: [ { me: false, t: '3f9c1d27ab0e45c8b1d6f20a9e7c4b35-b584c8039fcf39d09a3a3b8525d4404.d1119298...' } ] },
+    { id: 10, name: 'Dina', avatar: 'letter', photo: '', date: '21/01/25', msgs: [ { me: false, t: 'sehattt siz tp aku lagi stress berat ngikutin pacenya orang mainland 😭' } ] },
+    { id: 11, name: '03000', avatar: 'person', photo: '', date: '27/02/25', msgs: [ { me: false, t: 'Kami mendeteksi permintaan OTP dari perangkat baru. Abaikan pesan ini jika bukan Anda.' } ] },
+  ],
+  notifs: [
+    { app: 'instagram', title: 'New follow suggestion', body: 'sample.user, who you might know, is on Instagram.', time: '36m ago', count: 5, stack: true, thumb: true },
+    { app: 'grab', title: 'Capek ketik alamat terus?', body: 'Taruh Sample Office Tow... di Alamat Tersimpan!', time: '46m ago', count: 55, stack: true },
+    { app: 'reminders', title: 'Groceries', body: 'Today', time: '58m ago', count: 0 },
+    { app: 'grabperson', title: 'BUDI • Bike Standard', body: "We really appreciate it if you give a rating to our driver, & also don't forget to rate our driver's attribute by pressing “Dressed in Grab” button if our driver wear Grab's attribute ⭐️⭐️⭐️⭐️⭐️", time: '1h ago', count: 2 },
+    { app: 'bca', title: 'Financial Diary', body: 'You spent IDR 16,000.00 at Transportation.', time: '1h ago', count: 0, stack: true },
+  ],
+  wall: { lock: '', home: '' },
+  x: { avatar: '', tabs: ['For you', 'Following', 'NCT127 ‘NEO CITY: THE'], posts: [
+    { name: '✧', handle: '@user_one', time: '37m', verified: false, ad: false, avatar: '',
+      text: 'wts / want to sell 💌\n\nNCT 127 5TH TOUR ‘NEO CITY : BANGKOK – THE REDLINE\n\nDay 2 - 1 november 2026 (01/11)\nzone : Redline Package NEO1 (2 tix)\nrow B sn 2x-2x\n💸 IDR 4.000.000 || 7.846 thb\n\nDM me to buy',
+      imgs: ['', ''], replies: '', reposts: '23', likes: '5', views: '423' },
+    { name: 'Sample Bank', handle: '', time: '', verified: true, ad: true, avatar: '',
+      text: 'Buka Deposito dapat bunga hingga 8% p.a., berizin dan diawasi OJK!', imgs: [''], replies: '', reposts: '', likes: '', views: '' } ] },
+  ig: { username: 'dummy.account', private: true, name: 'Dummy', posts: '1', followers: '0', following: '2', bio: 'private archives.',
+    note: 'Obsessed with...', avatar: '', banners: true,
+    highlights: [ { name: 'Concerts', photo: '' } ], grid: [ { img: '', video: true } ],
+    theme: 'light',
+    feed: [
+      { user: 'fan.account', verified: true, avatar: '', music: 'Artist Name · Song Title', imgs: ['', '', '', ''], total: '13', likes: '24.5K', comments: '312', shares: '1.8K',
+        caption: 'new photos 🖤', cmt: 'View all 312 comments', time: '2 hours ago' },
+      { user: 'friend_one', verified: false, avatar: '', music: '', imgs: [''], total: '', likes: '128', comments: '9', shares: '', caption: 'weekend vibes', cmt: 'View all 9 comments', time: '5 hours ago' } ],
+    dms: [
+      { id: 1, name: 'Friend One', username: 'friend.one', avatar: '', unread: 0, time: '2d', theme: 'hearts', msgs: [
+        { kind: 'storyreply', me: true, t: 'apiapiiii' },
+        { kind: 'storyreact', me: true, t: '🔥' },
+        { sep: 'JUN 21, 9:26 AM' },
+        { kind: 'storyreact', me: true, t: '🔥' },
+        { sep: 'JUN 22, 1:48 PM' },
+        { kind: 'share', me: false, user: 'coach.account', img: '' } ] },
+      { id: 2, name: 'Friend Two', username: 'friend_two', avatar: '', unread: 1, time: '5m', theme: 'default', msgs: [
+        { kind: 'storyreply', me: false, t: 'omg where is this?? 😍' } ] },
+      { id: 3, name: 'Friend Three', username: 'friend.three', avatar: '', unread: 0, time: '1w', theme: 'hearts', msgs: [
+        { sep: 'SEP 14, 8:19 PM' },
+        { kind: 'mention', me: true },
+        { kind: 'mention', me: false },
+        { kind: 'mention', me: false },
+        { sep: 'SEP 15, 8:17 AM' },
+        { kind: 'share', me: false, user: 'creator.name', img: '' } ] } ],
+    myStories: [],
+    friends: [
+      { name: 'nail.studio', avatar: '', seen: false, items: [ { img: '', text: 'sculpting sculpting', reply: 'AATEEEEE 😍😍', time: '8h' } ] },
+      { name: 'friend_two', avatar: '', seen: false, items: [ { img: '', text: '', reply: '', time: '2h' } ] } ] },
+};
+const HOME_APPS = [['messages','Messages'],['camera','Camera'],['calendar','Calendar'],['maps','Maps'],['photos','Photos'],['clock','Clock'],['home','Home'],['notes','Notes'],
+  ['music','Music'],['freeform','Freeform'],['tips','Tips'],['journal','Journal'],['watch','Watch'],['settings','Settings'],['imoo','imoo'],['shortcuts','Shortcuts'],
+  ['appstore','App Store',48],['paypal','PayPal'],['segari','Segari'],['outlook','Outlook'],['authenticator','Authenticator'],['ayo','Ayo',0,true],['famigo','FamiGo'],['starbucks','Starbucks ID']];
+const DOCK_APPS = [['phone','Phone',5],['mail','Mail',334],['safari','Safari'],['whatsapp','WhatsApp']];
+const NOTIF_APPS = ['instagram','x','grab','grabperson','reminders','bca','messages','mail','whatsapp'];
+const mkApp = ([key, name, badge, cloud]) => ({ key, name, badge: badge || 0, cloud: !!cloud });
+CONFIG.apps = HOME_APPS.map(mkApp); CONFIG.dock = DOCK_APPS.map(mkApp);
+const KEY_LABEL = { instagram: 'Instagram', x: 'X', grab: 'Grab', grabperson: 'Grab (driver)', reminders: 'Reminders', bca: 'myBCA' };
+[...HOME_APPS, ...DOCK_APPS].forEach(([k, n]) => { KEY_LABEL[k] = n; });
+
+/* ---------- saved edits ---------- */
+const STORE_KEY = 'myphone.v2';
+const DEFAULTS = JSON.stringify({ chats: CONFIG.chats, notifs: CONFIG.notifs, wall: CONFIG.wall, apps: CONFIG.apps, dock: CONFIG.dock, x: CONFIG.x, ig: CONFIG.ig });
+let warned = false;
+function save(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ chats: CONFIG.chats, notifs: CONFIG.notifs, wall: CONFIG.wall, apps: CONFIG.apps, dock: CONFIG.dock, x: CONFIG.x, ig: CONFIG.ig })); }
+  catch (e) { if (!warned) { warned = true; toast('Storage full or blocked: edits will not stay after refresh'); } }
+}
+(function load(){
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && Array.isArray(s.chats)) { CONFIG.chats = s.chats; CONFIG.notifs = s.notifs || CONFIG.notifs; CONFIG.wall = s.wall || CONFIG.wall; if (Array.isArray(s.apps)) CONFIG.apps = s.apps; if (Array.isArray(s.dock)) CONFIG.dock = s.dock; if (s.x) CONFIG.x = s.x; if (s.ig) CONFIG.ig = s.ig; }
+  } catch (e) {}
+})();
+function ensureSettings(){ /* the Settings icon must always exist, it is the only door to the editor */
+  if (![...CONFIG.apps, ...CONFIG.dock].some(a => a.key === 'settings') && CONFIG.apps.length < 24) CONFIG.apps.push({ key: 'settings', name: 'Settings', badge: 0, cloud: false });
+}
+ensureSettings();
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const phone = $('phone');
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (props || {})) {
+    if (k === 'class') e.className = props[k];
+    else if (k.startsWith('on')) e[k] = props[k];
+    else if (k === 'value') e.value = props[k];
+    else e.setAttribute(k, props[k]);
+  }
+  kids.flat().forEach(c => e.append(c));
+  return e;
+}
+const pad = n => String(n).padStart(2, '0');
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtT = d => `${d.getHours() % 12 || 12}.${pad(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+let toastT;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1700); }
+
+/* scale the 390x844 phone to fit any screen */
+function fit(){
+  const frame = innerWidth > 500 ? 70 : 0;
+  phone.style.setProperty('--k', Math.min(innerWidth / 390, (innerHeight - frame) / 844, 1.25));
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- icons ---------- */
+const PETALS = ['#f9c846','#f08a3c','#ec4d5d','#c25ad6','#6a6ee8','#3a9cf0','#43c26d','#a8d84a'];
+const clockSvg = (() => {
+  let t = '';
+  for (let i = 0; i < 60; i++) t += `<line x1="30" y1="3" x2="30" y2="${i % 5 ? 4.6 : 6.6}" stroke="#333" stroke-width="${i % 5 ? .5 : 1}" transform="rotate(${i * 6} 30 30)"/>`;
+  return `<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#fff"/>${t}
+    <text x="30" y="16" font-size="7" font-weight="700" text-anchor="middle" fill="#111">12</text><text x="49" y="33" font-size="7" font-weight="700" text-anchor="middle" fill="#111">3</text>
+    <text x="30" y="52" font-size="7" font-weight="700" text-anchor="middle" fill="#111">6</text><text x="11" y="33" font-size="7" font-weight="700" text-anchor="middle" fill="#111">9</text>
+    <line class="ckH" x1="30" y1="30" x2="30" y2="17" stroke="#111" stroke-width="2.4" stroke-linecap="round"/>
+    <line class="ckM" x1="30" y1="30" x2="30" y2="9" stroke="#111" stroke-width="1.8" stroke-linecap="round"/>
+    <line class="ckS" x1="30" y1="34" x2="30" y2="8" stroke="#f5821f" stroke-width="1" stroke-linecap="round"/><circle cx="30" cy="30" r="1.8" fill="#f5821f"/></svg>`;
+})();
+const phoneGlyph = 'M20 14 L26 14 L29 22 L25 26 C27 31 30 34 35 36 L39 32 L47 35 L47 41 C47 44 44 46 41 46 C28 45 15 32 14 19 C14 16 17 14 20 14Z';
+const ICONS = {
+  messages: ['linear-gradient(#6df07c,#1fc23e)', '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="28" rx="20" ry="16" fill="#fff"/><path d="M15 38 L11 49 L25 42Z" fill="#fff"/></svg>'],
+  camera: ['linear-gradient(#dcdde0,#a0a2a8)', '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="20" fill="#1b1b1f"/><circle cx="30" cy="30" r="14" fill="#25356a"/><circle cx="30" cy="30" r="8" fill="#4a6fd0"/><circle cx="25" cy="25" r="3" fill="#fff" opacity=".7"/></svg>'],
+  calendar: ['#fff', '<div style="text-align:center;line-height:1"><small class="calDow" style="display:block;color:#ff3b30;font-size:12px;font-weight:600;margin-bottom:1px">Tue</small><b class="calDay" style="font-size:38px;font-weight:300;color:#111">20</b></div>'],
+  maps: ['linear-gradient(135deg,#a4e6a2 0%,#f4d95e 55%,#ffffff 100%)', '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="15" fill="#fff" stroke="#3b82f6" stroke-width="3"/><path d="M30 20 L38 40 L30 35 L22 40Z" fill="#3b82f6"/></svg>'],
+  photos: ['#fff', `<svg viewBox="0 0 60 60">${PETALS.map((c, i) => `<ellipse cx="30" cy="19" rx="7.500" ry="11.500" fill="${c}" opacity=".78" transform="rotate(${i * 45} 30 30)"/>`).join('')}</svg>`],
+  clock: ['#fff', clockSvg],
+  home: ['#fff', '<svg viewBox="0 0 60 60"><path d="M9 31 L30 11 L51 31 V49 H9Z" fill="#f6a23a"/><rect x="23" y="32" width="14" height="17" rx="2" fill="#fde3b8"/></svg>'],
+  notes: ['#fff', '<svg viewBox="0 0 60 60"><rect width="60" height="17" fill="#f9d85a"/><path d="M8 31h44M8 42h44" stroke="#d4d4d8" stroke-width="1.500"/></svg>'],
+  music: ['linear-gradient(#fb5c74,#e8283f)', '<svg viewBox="0 0 60 60"><path d="M40 12 V37 a7 6 0 1 1 -3 -5 V20 L25 23 V42 a7 6 0 1 1 -3 -5 V16Z" fill="#fff"/></svg>'],
+  freeform: ['linear-gradient(#2b7e9c,#16435a)', '<svg viewBox="0 0 60 60"><rect x="12" y="12" width="36" height="30" rx="8" fill="#fff" opacity=".12"/><path d="M10 40 C16 18 22 18 26 32 S35 42 39 28 S47 22 52 30" fill="none" stroke="#6fe3d3" stroke-width="4" stroke-linecap="round"/></svg>'],
+  tips: ['linear-gradient(#f9c93c,#f09a1c)', '<svg viewBox="0 0 60 60"><circle cx="30" cy="26" r="13" fill="#fff5a8"/><rect x="24" y="38" width="12" height="9" rx="2" fill="#d19a3f"/></svg>'],
+  journal: ['#1b2145', '<svg viewBox="0 0 60 60"><path d="M12 19 L28 12 V48 L12 41Z" fill="#6a63ea"/><path d="M32 12 L48 19 V41 L32 48Z" fill="#ef6f73"/><path d="M12 19 L28 12 V30Z" fill="#3b6df0" opacity=".8"/></svg>'],
+  watch: ['#111', '<svg viewBox="0 0 60 60"><rect x="24" y="8" width="12" height="44" rx="4" fill="#2a2a2e"/><circle cx="30" cy="30" r="17" fill="#060606" stroke="#c4c4c8" stroke-width="3"/></svg>'],
+  settings: ['linear-gradient(#b1b4bb,#6d717a)', '<div style="font-size:44px;line-height:1;color:#ecedf0;margin-top:-2px">⚙︎</div>'],
+  imoo: ['#fff', '<div style="text-align:center;line-height:1"><div style="font-size:21px">📞</div><b style="color:#f08a1c;font-size:15px;letter-spacing:-.3px">imoo</b></div>'],
+  shortcuts: ['linear-gradient(#5b2fd0,#2a1470)', '<svg viewBox="0 0 60 60"><rect x="16" y="11" width="26" height="26" rx="6" transform="rotate(45 29 24)" fill="#ee5c9f"/><rect x="16" y="22" width="26" height="26" rx="6" transform="rotate(45 29 35)" fill="#7a5af0" opacity=".92"/></svg>'],
+  appstore: ['linear-gradient(#2ba3fb,#1560e8)', '<svg viewBox="0 0 60 60"><path d="M21 45 L34 15 M39 45 L26 15 M17 36 H43" stroke="#fff" stroke-width="4.500" stroke-linecap="round" fill="none"/></svg>'],
+  paypal: ['#0b2d8f', '<b style="font-size:38px;font-style:italic;color:#fff;font-family:Georgia,serif;line-height:1">P</b>'],
+  segari: ['linear-gradient(#e9f4cb,#cfe8a0)', '<div style="text-align:center;line-height:1"><div style="font-size:20px">🍊</div><b style="color:#2f5d1e;font-size:13px">Segari</b></div>'],
+  outlook: ['#fff', '<svg viewBox="0 0 60 60"><path d="M10 24 L30 12 L50 24 V46 H10Z" fill="#1c7be6"/><path d="M10 24 L30 37 L50 24" fill="#63c3ff"/></svg>'],
+  authenticator: ['#fff', '<svg viewBox="0 0 60 60"><path d="M30 9 C38 14 44 14 49 14 V30 C49 40 40 47 30 51 C20 47 11 40 11 30 V14 C16 14 22 14 30 9Z" fill="#2d6fd6"/><circle cx="30" cy="28" r="6.500" fill="#8fd0ff"/><path d="M19 42 C22 34 38 34 41 42 C37 46 23 46 19 42Z" fill="#8fd0ff"/></svg>'],
+  ayo: ['linear-gradient(#ea3d30,#b2130e)', '<b style="color:#fff;font-style:italic;font-size:27px;letter-spacing:-1px;text-shadow:0 2px 0 #7a0c08">AYO</b>'],
+  famigo: ['linear-gradient(135deg,#40a96b,#2b8fd0)', '<b style="color:#fff;font-size:15px;letter-spacing:-.3px">FamiGO!</b>'],
+  starbucks: ['#1f7a4f', '<svg viewBox="0 0 60 60"><circle cx="30" cy="32" r="20" fill="none" stroke="#fff" stroke-width="4"/><circle cx="30" cy="32" r="9" fill="#fff"/><rect x="42" y="4" width="14" height="10" rx="5" fill="#0d3d27"/><text x="49" y="11.500" font-size="6.500" font-weight="700" text-anchor="middle" fill="#fff">ID</text></svg>'],
+  phone: ['linear-gradient(#72e784,#25b53f)', `<svg viewBox="0 0 60 60"><path d="${phoneGlyph}" fill="#fff"/></svg>`],
+  mail: ['linear-gradient(#4aa8ff,#1d62e6)', '<svg viewBox="0 0 60 60"><rect x="10" y="17" width="40" height="27" rx="4" fill="#fff"/><path d="M10 21 L30 35 L50 21" stroke="#1d62e6" stroke-width="2.600" fill="none" stroke-linejoin="round"/></svg>'],
+  safari: ['#fff', '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#fff" stroke="#2f7be8" stroke-width="3.500"/><g transform="rotate(45 30 30)"><polygon points="30,13 35.500,30 24.500,30" fill="#f2433f"/><polygon points="30,47 35.500,30 24.500,30" fill="#d8d9de"/></g></svg>'],
+  whatsapp: ['linear-gradient(#5df070,#1ec84a)', `<svg viewBox="0 0 60 60"><path d="M30 11 C19 11 11 19 11 29 C11 33 12.500 36.500 14.500 39.500 L12 49 L22 46.500 C24.500 48 27 48.500 30 48.500 C41 48.500 49 40.500 49 29.500 C49 19 41 11 30 11Z" fill="none" stroke="#fff" stroke-width="3.600"/><g transform="translate(15.500 14.500) scale(.52)"><path d="${phoneGlyph}" fill="#fff"/></g></svg>`],
+  instagram: ['radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)', '<svg viewBox="0 0 60 60" fill="none" stroke="#fff" stroke-width="4"><rect x="13" y="13" width="34" height="34" rx="10"/><circle cx="30" cy="30" r="8"/><circle cx="40" cy="20" r="1.500" fill="#fff"/></svg>'],
+  x: ['#000', '<svg viewBox="0 0 60 60"><g transform="translate(13 13) scale(1.580)"><path fill="#fff" d="M18.244 2.250h3.308l-7.227 8.260 8.502 11.240H16.170l-5.214-6.817L4.990 21.750H1.680l7.730-8.835L1.254 2.250H8.080l4.713 6.231zm-1.161 17.520h1.833L7.084 4.126H5.117z"/></g></svg>'],
+  grab: ['#fff', '<b style="color:#00b14f;font-size:21px;letter-spacing:-1px">Grab</b>'],
+  grabperson: ['#fff', '<svg viewBox="0 0 60 60"><circle cx="30" cy="22" r="9" fill="#2f2f33"/><path d="M12 48 C14 34 46 34 48 48Z" fill="#2f2f33"/><rect x="34" y="36" width="24" height="22" rx="6" fill="#fff"/><text x="46" y="52" font-size="9" font-weight="800" text-anchor="middle" fill="#00b14f">Grab</text></svg>'],
+  reminders: ['#fff', '<svg viewBox="0 0 60 60"><circle cx="14" cy="18" r="4.500" fill="#3b82f6"/><circle cx="14" cy="31" r="4.500" fill="#ef4444"/><circle cx="14" cy="44" r="4.500" fill="#f59e0b"/><path d="M24 18h26M24 31h26M24 44h26" stroke="#d4d4d8" stroke-width="2.500" stroke-linecap="round"/></svg>'],
+  bca: ['linear-gradient(#2f6fd6,#154aa6)', '<div style="text-align:center;line-height:1"><i style="color:#fff;font-size:12px">my</i><br><b style="color:#fff;font-size:17px">BCA</b></div>'],
+};
+function tileEl(key){
+  const ic = ICONS[key] || ICONS.messages;
+  const t = h('div', { class: 'tile', style: `background:${ic[0]}` }); t.innerHTML = ic[1]; return t;
+}
+
+function appTile(a){
+  if (a.key !== 'custom') return tileEl(a.key);
+  const t = h('div', { class: 'tile', style: `background:${a.bg || '#4a4a52'}` });
+  if (a.img) { t.style.backgroundImage = `url(${a.img})`; t.style.backgroundSize = 'cover'; t.style.backgroundPosition = 'center'; }
+  else { const g = h('div', { style: 'font-size:34px;line-height:1;color:#fff;font-weight:600' }); g.textContent = a.emoji || ((a.name || '?')[0] || '?'); t.append(g); }
+  return t;
+}
+
+/* ---------- avatars ---------- */
+const PERSON = '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8.500" r="4.600"/><path d="M3.500 21.500c.4-5 4-7.200 8.500-7.200s8.100 2.200 8.500 7.200z"/></svg>';
+const GROUP_SVG = '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="8" cy="8.500" r="3.200"/><circle cx="16" cy="8.500" r="3.200"/><path d="M1.500 20c.3-3.800 3-5.500 6.500-5.500s6.200 1.700 6.500 5.500zM11 20c.3-3.800 3-5.500 6.500-5.500s5.700 1.700 6 5.500z"/></svg>';
+function memAv(mem, cls){
+  const d = h('div', { class: 'av ' + (cls || '') });
+  if (mem.photo) d.style.backgroundImage = `url(${mem.photo})`;
+  else { d.textContent = ((mem.name || '').match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase(); if (mem.color) d.style.background = mem.color; }
+  return d;
+}
+function hdrAvatar(c){
+  if (c.group && !c.photo && (c.members || []).length) { const st = h('div', { class: 'stack' }); c.members.slice(0, 3).forEach(m => st.append(memAv(m, 'hdr2'))); return st; }
+  return avEl(c, 'hdr');
+}
+function avEl(c, cls){
+  const d = h('div', { class: 'av ' + (cls || '') });
+  if (c.photo) d.style.backgroundImage = `url(${c.photo})`;
+  else if (c.avatar === 'letter') { d.classList.add('letter'); d.textContent = ((c.name || '').match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase(); }
+  else if (c.avatar === 'group') d.innerHTML = GROUP_SVG;
+  else d.innerHTML = PERSON;
+  return d;
+}
+
+/* ---------- clock / status ---------- */
+function tick(){
+  const d = new Date(), t = `${d.getHours() % 12 || 12}.${pad(d.getMinutes())}`;
+  $('sbT').textContent = t; $('lkTime').textContent = t;
+  $('lkDate').textContent = `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
+  document.querySelectorAll('.calDow').forEach(e => { e.textContent = DAYS[d.getDay()]; });
+  document.querySelectorAll('.calDay').forEach(e => { e.textContent = d.getDate(); });
+  const s = d.getSeconds(), m = d.getMinutes() + s / 60, hr = (d.getHours() % 12) + m / 60;
+  document.querySelectorAll('.ckH').forEach(e => e.setAttribute('transform', `rotate(${hr * 30} 30 30)`));
+  document.querySelectorAll('.ckM').forEach(e => e.setAttribute('transform', `rotate(${m * 6} 30 30)`));
+  document.querySelectorAll('.ckS').forEach(e => e.setAttribute('transform', `rotate(${s * 6} 30 30)`));
+}
+$('batt').style.setProperty('--p', CONFIG.battery + '%'); $('batt').firstChild.textContent = CONFIG.battery;
+function applyWalls(){
+  $('lockWall').style.backgroundImage = CONFIG.wall.lock ? `url(${CONFIG.wall.lock})` : '';
+  $('homeWall').style.backgroundImage = CONFIG.wall.home ? `url(${CONFIG.wall.home})` : '';
+}
+
+/* ---------- screens ---------- */
+let screen = 'lock', openId = null, sendAs = true, sendFrom = null, compose = null; /* true = send as Me, false = send as Them */
+function setScreen(s){ screen = s; phone.dataset.screen = s; }
+function closeAll(){ stopStory(); comp = null; ['convo', 'msgs', 'editor', 'xapp', 'igapp', 'igstory', 'igcomp', 'igdm'].forEach(id => $(id).classList.remove('open')); openId = null; }
+
+/* home screen */
+const CLOUD_SVG = '<svg width="15" height="13" viewBox="0 0 24 20" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17a5 5 0 0 1-.5-10A6 6 0 0 1 18 8a4.500 4.500 0 0 1-.5 9"/><path d="M12 10v8m-3-3 3 3 3-3"/></svg>';
+function buildHome(){
+  $('grid').innerHTML = ''; $('dock').innerHTML = '';
+  const mk = (a, mount) => {
+    const wrap = h('div', { class: 'tw' }, appTile(a));
+    if (a.cloud) wrap.firstChild.style.opacity = '.82';
+    if (a.badge) wrap.append(h('span', { class: 'badge' }, String(a.badge)));
+    const lbl = h('div', { class: 'lbl' }); if (a.cloud) lbl.innerHTML = CLOUD_SVG; lbl.append(a.name || '');
+    mount.append(h('div', { class: 'app', onclick: () => a.key === 'messages' ? openMsgs() : a.key === 'settings' ? openEditor() : a.key === 'x' ? openX() : a.key === 'instagram' ? openIG() : toast(`${a.name || 'App'} isn't built yet`) }, wrap, lbl));
+  };
+  CONFIG.apps.forEach(a => mk(a, $('grid'))); CONFIG.dock.forEach(a => mk(a, $('dock')));
+  tick();
+}
+
+/* messages list */
+function lastText(c){ const m = [...c.msgs].reverse().find(x => !('sep' in x)); return m ? (m.img ? '📷 Photo' : m.t) : ''; }
+function renderMsgs(){
+  const L = $('msList'); L.innerHTML = '';
+  const pinned = CONFIG.chats.filter(c => c.pinned);
+  if (pinned.length) {
+    const p = h('div', { class: 'pins' });
+    pinned.forEach(c => p.append(h('div', { class: 'pin', onclick: () => openConvo(c.id) }, avEl(c, 'big'), h('div', { class: 'pl' }, c.name))));
+    L.append(p);
+  }
+  CONFIG.chats.filter(c => !c.pinned).forEach(c => {
+    L.append(h('div', { class: 'mrow', onclick: () => openConvo(c.id) }, avEl(c, 'row'),
+      h('div', { class: 'bd' },
+        h('div', { class: 't1' }, h('div', { class: 'nm' }, c.name), h('div', { class: 'dt' }, c.date || '', h('s', null, '›'))),
+        h('div', { class: 'pv' }, lastText(c)))));
+  });
+}
+function openMsgs(){ renderMsgs(); $('msgs').classList.add('open'); setScreen('msgs'); }
+
+/* conversation */
+function mkImg(m){
+  /* width/height give the browser the photo's shape before it loads, so the chat can scroll to the true bottom */
+  const im = h('img', { src: m.img, alt: '' });
+  if (m.iw && m.ih) { im.setAttribute('width', m.iw); im.setAttribute('height', m.ih); }
+  else im.onload = () => { const b = $('cvMsgs'); b.scrollTop = b.scrollHeight; };
+  return im;
+}
+function renderConvo(c){
+  const box = $('cvMsgs'); box.innerHTML = '';
+  const fid = x => x.from ?? ((c.members || [])[0] || {}).id;
+  const same = (a, b) => !!a && !!b && !('sep' in a) && !('sep' in b) && a.me === b.me && (a.me || fid(a) === fid(b));
+  c.msgs.forEach((m, i) => {
+    if ('sep' in m) {
+      const el = h('div', { class: 'sep' }), mt = (m.sep || '').match(/^(.*?)(\s*\d{1,2}[.:]\d{2}\s?(?:AM|PM)?)$/i);
+      if (mt) { if (mt[1]) el.append(h('b', null, mt[1])); el.append(mt[2]); } else el.append(m.sep || '');
+      el._m = m; box.append(el); return;
+    }
+    const prev = c.msgs[i - 1], next = c.msgs[i + 1];
+    const first = !same(prev, m), tail = !same(m, next), gapv = first && prev && !('sep' in prev);
+    const grp = !!c.group && !m.me, mem = grp ? (c.members || []).find(x => x.id === fid(m)) : null;
+    if (grp && first) { const nm = h('div', { class: 'gname' }, mem ? mem.name : 'Unknown'); nm._mem = mem; box.append(nm); }
+    if (m.quote) box.append(h('div', { class: 'qwrap ' + ((('qme' in m) ? m.qme : !m.me) ? 'right' : 'left') }, h('div', { class: 'quote' }, m.quote), h('div', { class: 'qcurve' })));
+    const pic = !!m.img;
+    const bub = h('div', { class: 'b ' + (m.me ? 'me' : 'them') + (tail && !pic ? ' tail' : '') + (pic ? ' pic' : '') + (!grp && gapv && !m.quote ? ' gap' : '') }, pic ? mkImg(m) : m.t);
+    if (pic) bub.style.width = ((m.iw || 1) >= (m.ih || 1) ? 250 : 200) + 'px';
+    bub._m = m;
+    if (grp) {
+      const av = tail ? (mem ? memAv(mem, 'gav') : h('div', { class: 'av gav' })) : h('div', { class: 'gsp' });
+      if (tail && mem) av._mem = mem;
+      box.append(h('div', { class: 'grow' }, av, bub));
+    } else box.append(bub);
+    if (m.label) { const l = h('div', { class: 'lab' }); const parts = m.label.split(' '); l.append(h('b', null, parts[0] + ' '), parts.slice(1).join(' ')); box.append(l); }
+  });
+  box.scrollTop = 1e6;
+}
+function openConvo(id){
+  const c = CONFIG.chats.find(x => x.id === id); if (!c) return; openId = id;
+  $('cvAv').innerHTML = ''; $('cvAv').append(hdrAvatar(c));
+  $('cvName').textContent = c.name + '  ›'; $('cvSub').textContent = c.sub || ''; $('cvSub').style.display = c.sub ? 'block' : 'none';
+  renderConvo(c); $('inp').value = ''; $('sendBtn').classList.remove('has'); updatePov(); setCompose(null); hideMenu();
+  if (c.group && (c.members || []).length && !c.members.some(x => x.id === sendFrom)) sendFrom = c.members[0].id;
+  $('convo').classList.add('open'); setScreen('convo');
+}
+function closeConvo(){ $('convo').classList.remove('open'); renderMsgs(); setScreen('msgs'); openId = null; }
+function updatePov(){ $('sendBtn').classList.toggle('them', !sendAs); }
+function togglePov(){ cycleSender(); }
+function cycleSender(){
+  const c = cur();
+  if (!c || !c.group || !(c.members || []).length) { sendAs = !sendAs; updatePov(); return; }
+  if (sendAs) { sendAs = false; sendFrom = c.members[0].id; }
+  else { const i = c.members.findIndex(m => m.id === sendFrom); if (i < 0 || i >= c.members.length - 1) sendAs = true; else sendFrom = c.members[i + 1].id; }
+  updatePov();
+}
+const plusBtn = document.querySelector('#convo .plus'); let plusT = null, plusLong = false;
+plusBtn.addEventListener('pointerdown', () => { plusLong = false; clearTimeout(plusT); plusT = setTimeout(() => { plusLong = true; plusT = null; showPlusMenu(); }, 450); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => plusBtn.addEventListener(t, () => { clearTimeout(plusT); plusT = null; }));
+plusBtn.addEventListener('click', () => { if (plusLong) { plusLong = false; return; } togglePov(); });
+function showPlusMenu(){
+  const c = cur(), menu = $('cvMenu'); menu.innerHTML = '';
+  const items = [['Photo', () => pickPhoto(sendPhoto)], ['Time stamp', () => { c.msgs.push({ sep: 'Today ' + fmtT(new Date()) }); save(); renderConvo(c); }]];
+  if (c.group && (c.members || []).length) {
+    items.push([(sendAs ? '✓ ' : '') + 'Send as Me', () => { sendAs = true; updatePov(); }]);
+    c.members.forEach(m => items.push([(!sendAs && sendFrom === m.id ? '✓ ' : '') + 'Send as ' + m.name, () => { sendAs = false; sendFrom = m.id; updatePov(); }]));
+  }
+  const box = h('div', { class: 'cmenu' }); items.forEach(([l, fn]) => box.append(h('div', { onclick: () => { if (!menuReady()) return; hideMenu(); fn(); } }, l)));
+  menu.append(h('div', { class: 'cb2', onclick: () => { if (menuReady()) hideMenu(); } }), box); menu.classList.add('show'); menuStamp = Date.now();
+  box.style.width = '210px'; box.style.left = '16px'; box.style.top = Math.max(70, 844 - 26 - 42 - items.length * 46 - 14) + 'px';
+}
+function sendPhoto(img, iw, ih){
+  const c = cur(); if (!c) return;
+  const msg = { me: sendAs, t: '', img, iw, ih };
+  if (!sendAs && c.group) msg.from = sendFrom;
+  if (sendAs) { c.msgs.forEach(m => { if (m.label === 'Delivered' || /^Read /.test(m.label || '')) delete m.label; }); msg.label = 'Delivered'; }
+  else c.msgs.forEach(m => { if (m.label === 'Delivered') m.label = 'Read ' + fmtT(new Date()); });
+  setCompose(null); c.msgs.push(msg); c.date = fmtT(new Date()).replace(/ [AP]M/, ''); save(); renderConvo(c);
+}
+function sendMsg(){
+  const v = $('inp').value.trim(); if (!v || openId == null) return;
+  const c = CONFIG.chats.find(x => x.id === openId);
+  if (compose && compose.mode === 'edit') {
+    if ('sep' in compose.m) compose.m.sep = v; else compose.m.t = v;
+    setCompose(null); save(); $('inp').value = ''; $('sendBtn').classList.remove('has'); renderConvo(c); return;
+  }
+  const msg = { me: sendAs, t: v };
+  if (!sendAs && c.group) msg.from = sendFrom;
+  if (compose && compose.mode === 'reply') {
+    const q = compose.m; const qt = q.img ? '📷 Photo' : (q.t || ''); msg.quote = qt.length > 46 ? qt.slice(0, 46) + '…' : qt; msg.qme = q.me; setCompose(null);
+  }
+  if (sendAs) {
+    c.msgs.forEach(m => { if (m.label === 'Delivered' || /^Read /.test(m.label || '')) delete m.label; });
+    msg.label = 'Delivered';
+  }
+  else c.msgs.forEach(m => { if (m.label === 'Delivered') m.label = 'Read ' + fmtT(new Date()); });
+  c.msgs.push(msg); c.date = fmtT(new Date()).replace(/ [AP]M/, ''); save();
+  $('inp').value = ''; $('sendBtn').classList.remove('has'); renderConvo(c);
+}
+/* long-press a bubble: Reply / Edit / Time below / Delete */
+let menuStamp = 0; /* menus ignore taps for a moment after opening, so the finger-lift of a long-press can't close them */
+const menuReady = () => Date.now() - menuStamp > 450;
+const cur = () => CONFIG.chats.find(x => x.id === openId);
+function hideMenu(){ $('cvMenu').classList.remove('show'); }
+function setCompose(c){
+  compose = c; const chip = $('rchip');
+  if (!c) { chip.classList.remove('show'); return; }
+  const txt = ('sep' in c.m) ? c.m.sep : (c.m.img ? '📷 Photo' : c.m.t);
+  $('rtxt').innerHTML = ''; $('rtxt').append(h('b', null, c.mode === 'reply' ? 'Replying to ' : 'Editing '), txt);
+  chip.classList.add('show');
+}
+function startReply(m){ setCompose({ mode: 'reply', m }); $('inp').focus(); }
+function startEdit(m){ setCompose({ mode: 'edit', m }); $('inp').value = ('sep' in m) ? m.sep : m.t; $('inp').dispatchEvent(new Event('input')); $('inp').focus(); }
+function delMsg(m){ const c = cur(), i = c.msgs.indexOf(m); if (i > -1) { c.msgs.splice(i, 1); save(); renderConvo(c); } }
+function timeBelow(m){ const c = cur(), i = c.msgs.indexOf(m); c.msgs.splice(i + 1, 0, { sep: 'Today ' + fmtT(new Date()) }); save(); renderConvo(c); }
+$('rx').onclick = () => { if (compose && compose.mode === 'edit') { $('inp').value = ''; $('inp').dispatchEvent(new Event('input')); } setCompose(null); };
+function showMenu(el){
+  const m = el._m, isSep = 'sep' in m, menu = $('cvMenu'); menu.innerHTML = '';
+  const c = cur(), mv = [['Move up', () => moveMsg(m, -1)], ['Move down', () => moveMsg(m, 1)]];
+  const cs = (c && c.group && !m.me && !isSep) ? [['Change sender', () => changeFrom(m)]] : [];
+  const items = isSep ? [['Edit', () => startEdit(m)], ...mv, ['Delete', () => delMsg(m), true]]
+    : m.img ? [['Reply', () => startReply(m)], ['Time below', () => timeBelow(m)], ...mv, ...cs, ['Delete', () => delMsg(m), true]]
+    : [['Reply', () => startReply(m)], ['Edit', () => startEdit(m)], ['Time below', () => timeBelow(m)], ...mv, ...cs, ['Delete', () => delMsg(m), true]];
+  const k = parseFloat(getComputedStyle(phone).getPropertyValue('--k')) || 1, pr = phone.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const box = h('div', { class: 'cmenu' }); items.forEach(([l, fn, red]) => box.append(h('div', { class: red ? 'del' : '', onclick: () => { if (!menuReady()) return; const st = cvBox.scrollTop; hideMenu(); fn(); cvBox.scrollTop = st; } }, l)));
+  menu.append(h('div', { class: 'cb2', onclick: () => { if (menuReady()) hideMenu(); } }), box); menu.classList.add('show'); menuStamp = Date.now();
+  const W = 190, H = items.length * 46, left = isSep ? 195 - W / 2 : (m.me ? (r.right - pr.left) / k - W : (r.left - pr.left) / k);
+  box.style.width = W + 'px'; box.style.left = Math.max(10, Math.min(390 - W - 10, left)) + 'px';
+  const below = (r.bottom - pr.top) / k + 8; box.style.top = (below + H > 830 ? Math.max(70, (r.top - pr.top) / k - H - 8) : below) + 'px';
+}
+function moveMsg(m, d){ const c = cur(), i = c.msgs.indexOf(m), j = i + d; if (i < 0 || j < 0 || j >= c.msgs.length) return; [c.msgs[i], c.msgs[j]] = [c.msgs[j], c.msgs[i]]; save(); renderConvo(c); }
+function changeFrom(m){
+  const c = cur(), ms = c.members || []; if (!ms.length) return;
+  const i = ms.findIndex(x => x.id === (m.from ?? ms[0].id)); m.from = ms[(i + 1) % ms.length].id; save(); renderConvo(c);
+}
+function renameMember(mem){
+  const n = prompt('Member name', mem.name); if (n === null || !n.trim()) return;
+  mem.name = n.trim(); save(); renderConvo(cur());
+}
+let lpTimer = null, lpStart = null;
+const cvBox = $('cvMsgs');
+cvBox.addEventListener('pointerdown', e => {
+  const mel = e.target.closest('.gname,.gav');
+  if (mel && mel._mem) { lpStart = { x: e.clientX, y: e.clientY }; clearTimeout(lpTimer); lpTimer = setTimeout(() => { lpTimer = null; renameMember(mel._mem); }, 450); return; }
+  const el = e.target.closest('.b,.sep'); if (!el || !el._m) return;
+  lpStart = { x: e.clientX, y: e.clientY }; clearTimeout(lpTimer); lpTimer = setTimeout(() => { lpTimer = null; showMenu(el); }, 450);
+});
+cvBox.addEventListener('pointermove', e => { if (lpTimer && lpStart && Math.hypot(e.clientX - lpStart.x, e.clientY - lpStart.y) > 10) { clearTimeout(lpTimer); lpTimer = null; } });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cvBox.addEventListener(t, () => { clearTimeout(lpTimer); lpTimer = null; }));
+cvBox.addEventListener('contextmenu', e => { const mel = e.target.closest('.gname,.gav'); if (mel && mel._mem) { e.preventDefault(); clearTimeout(lpTimer); renameMember(mel._mem); return; } const el = e.target.closest('.b,.sep'); if (!el || !el._m) return; e.preventDefault(); clearTimeout(lpTimer); showMenu(el); });
+
+$('inp').addEventListener('input', () => $('sendBtn').classList.toggle('has', !!$('inp').value.trim()));
+$('inp').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+$('sendBtn').onclick = () => $('inp').value.trim() ? sendMsg() : togglePov();
+$('cBack').onclick = closeConvo;
+document.querySelector('#convo .npill').onclick = () => {
+  const c = cur(); if (!c) return;
+  const n = prompt('Chat name', c.name); if (n === null || !n.trim()) return;
+  c.name = n.trim(); $('cvName').textContent = c.name + '  ›'; save();
+};
+$('mEdit').onclick = () => toast('Use Settings to edit chats');
+$('mFilter').onclick = () => toast('Filters');
+$('mCompose').onclick = () => toast('Add chats in Settings');
+
+/* lock screen notifications */
+function renderNotifs(){
+  const L = $('nlist'); L.innerHTML = '';
+  $('ncHead').style.display = CONFIG.notifs.length ? '' : 'none';
+  CONFIG.notifs.forEach(n => {
+    const ic = h('div', { class: 'nic' }, tileEl(n.app));
+    if (n.count) ic.append(h('span', { class: 'nbadge' }, String(n.count)));
+    const card = h('div', { class: 'ncard' + (n.stack ? ' stack' : ''), onclick: () => toast(n.title) },
+      ic, h('div', { class: 'ntx' }, h('b', null, n.title), h('span', null, n.body)), h('div', { class: 'ntime' }, n.time));
+    if (n.thumb) card.append(h('div', { class: 'nthumb' }));
+    L.append(card);
+  });
+}
+$('nclear').onclick = () => {
+  document.querySelectorAll('.ncard').forEach((c, i) => { c.style.transition = 'transform .35s ease,opacity .3s'; c.style.transitionDelay = i * 40 + 'ms'; c.style.transform = 'translateX(-30px)'; c.style.opacity = 0; });
+  setTimeout(() => { $('nlist').innerHTML = ''; $('ncHead').style.display = 'none'; }, 520);
+};
+
+/* lock / unlock */
+const lock = $('lock');
+function unlock(){ lock.style.transform = ''; lock.style.opacity = ''; lock.classList.add('gone'); setScreen('home'); }
+let startY = null;
+lock.addEventListener('pointerdown', e => {
+  if (e.target.closest('.nlist') || e.target.closest('button')) return;
+  startY = e.clientY; lock.style.transition = 'none';
+});
+window.addEventListener('pointermove', e => {
+  if (startY == null) return;
+  const k = parseFloat(getComputedStyle(phone).getPropertyValue('--k')) || 1;
+  const dy = Math.min(0, (e.clientY - startY) / k);
+  lock.style.transform = `translateY(${dy}px)`; lock.style.opacity = Math.max(.2, 1 + dy / 500);
+});
+window.addEventListener('pointerup', e => {
+  if (startY == null) return;
+  const k = parseFloat(getComputedStyle(phone).getPropertyValue('--k')) || 1;
+  const dy = (e.clientY - startY) / k; startY = null; lock.style.transition = '';
+  if (dy < -110) unlock(); else { lock.style.transform = ''; lock.style.opacity = ''; }
+});
+$('homebar').onclick = () => {
+  if (screen === 'lock') return unlock();
+  if ($('editor').classList.contains('open')) applyConfig();
+  closeAll(); setScreen('home');
+};
+$('island').onclick = () => {
+  if ($('editor').classList.contains('open')) applyConfig();
+  closeAll(); lock.classList.remove('gone'); lock.style.transform = ''; lock.style.opacity = '';
+  renderNotifs(); setScreen('lock');
+};
+
+/* =========================================================
+   IN-APP EDITOR (open it with the Settings icon)
+   ========================================================= */
+const ed = $('editor'), edBody = $('edBody');
+let edView = 'list', edChatId = null, edNotifIdx = null, edAppList = 'apps', edAppIdx = 0, edPostIdx = 0, edFriendIdx = 0, edIgPostIdx = 0, edDmIdx = 0;
+
+function input(obj, key, opts = {}){
+  const i = h('input', { type: opts.type || 'text', value: obj[key] ?? '' });
+  i.oninput = () => { obj[key] = opts.num ? (parseFloat(i.value) || 0) : i.value; save(); };
+  return i;
+}
+function select(obj, key, options, toBool, after){
+  const s = h('select', null, options.map(([v, l]) => h('option', { value: v }, l)));
+  s.value = String(toBool ? !!obj[key] : (obj[key] ?? options[0][0]));
+  s.onchange = () => { obj[key] = toBool ? s.value === 'true' : s.value; save(); if (after) after(); };
+  return s;
+}
+const field = (label, control) => h('label', { class: 'fld' }, h('span', null, label), control);
+const secTitle = t => h('div', { class: 'sec' }, t);
+
+function mkFile(accept){
+  document.querySelectorAll('input[data-pick]').forEach(e => e.remove());
+  const f = h('input', { type: 'file', accept, 'data-pick': '1', style: 'position:fixed;left:-9999px;top:0;opacity:0' });
+  document.body.append(f); return f;
+}
+function pickImage(w, hgt, cb){
+  const f = mkFile('image/*');
+  f.onchange = () => {
+    const file = f.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.max(w / img.width, hgt / img.height), cv = document.createElement('canvas'); cv.width = w; cv.height = hgt;
+        cv.getContext('2d').drawImage(img, (w - img.width * s) / 2, (hgt - img.height * s) / 2, img.width * s, img.height * s);
+        cb(cv.toDataURL('image/jpeg', .82));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  };
+  f.click();
+}
+
+function pickPhoto(cb, max){
+  const f = mkFile('image/*');
+  f.onchange = () => {
+    const file = f.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, (max || 640) / Math.max(img.width, img.height)), w = Math.round(img.width * k), hh = Math.round(img.height * k);
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(img, 0, 0, w, hh);
+        cb(cv.toDataURL('image/jpeg', .8), w, hh);
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  };
+  f.click();
+}
+function applyConfig(){ applyWalls(); renderNotifs(); renderMsgs(); buildHome(); save(); }
+const mb = (label, fn) => h('button', { class: 'mb', onclick: fn }, label);
+
+function edRender(){
+  const st = edBody.scrollTop; edBody.innerHTML = '';
+  $('edTitle').textContent = ({ list: 'Edit phone', chat: 'Edit chat', notif: 'Edit notification', app: 'Edit app', x: 'X feed', xpost: 'Edit post', ig: 'Instagram', igfriend: 'Friend story', igpost: 'Feed post', igdmedit: 'Direct message' })[edView];
+  $('edBack').textContent = edView === 'list' ? 'Done' : '‹ Back';
+  ({ list: edList, chat: edChat, notif: edNotif, app: edApp, x: edX, xpost: edXPost, ig: edIG, igfriend: edIGFriend, igpost: edIGPost, igdmedit: edIGDm })[edView]();
+  edBody.scrollTop = st;
+}
+function go(view){ edView = view; edBody.scrollTop = 0; edRender(); }
+
+function appRows(listKey){
+  const list = CONFIG[listKey], card = h('div', { class: 'card' });
+  list.forEach((a, i) => {
+    const mv = d => e => { e.stopPropagation(); const j = i + d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; save(); edRender(); };
+    card.append(h('div', { class: 'erow', onclick: () => { edAppList = listKey; edAppIdx = i; go('app'); } },
+      h('div', { class: 'mid' }, h('div', { class: 'nm' }, a.name || '(no name)'), h('div', { class: 'pv' }, (a.key === 'custom' ? 'Custom icon' : a.key) + (a.badge ? ` • badge ${a.badge}` : ''))),
+      h('button', { class: 'x', style: 'color:#0a84ff', onclick: mv(-1) }, '▲'), h('button', { class: 'x', style: 'color:#0a84ff', onclick: mv(1) }, '▼'),
+      h('span', { class: 'chev' }, '›')));
+  });
+  return card;
+}
+function quickAdd(key){
+  if (CONFIG.apps.length >= 24) return toast('Home screen is full (24). Remove an app first.');
+  CONFIG.apps.push({ key, name: KEY_LABEL[key] || key, badge: 0, cloud: false }); save(); edRender(); toast((KEY_LABEL[key] || key) + ' added');
+}
+function addApp(listKey, max){
+  if (CONFIG[listKey].length >= max) return toast(`Full: max ${max} apps here`);
+  CONFIG[listKey].push({ key: 'custom', name: 'New app', badge: 0, cloud: false, emoji: '⭐', bg: '#5a6bd8' });
+  save(); edAppList = listKey; edAppIdx = CONFIG[listKey].length - 1; go('app');
+}
+
+function edList(){
+  edBody.append(secTitle('CONVERSATIONS (tap to edit)'));
+  const card = h('div', { class: 'card' });
+  CONFIG.chats.forEach(c => card.append(h('div', { class: 'erow', onclick: () => { edChatId = c.id; go('chat'); } },
+    avEl(c, 'sm'), h('div', { class: 'mid' }, h('div', { class: 'nm' }, (c.pinned ? '📌 ' : '') + (c.name || '(no name)')), h('div', { class: 'pv' }, lastText(c) || 'No messages')), h('span', { class: 'chev' }, '›'))));
+  edBody.append(card);
+  edBody.append(h('button', { class: 'btn', onclick: () => {
+    const id = Math.max(0, ...CONFIG.chats.map(c => c.id)) + 1;
+    CONFIG.chats.push({ id, name: 'New chat', sub: '', avatar: 'person', photo: '', date: 'Today', msgs: [] }); save(); edChatId = id; go('chat');
+  } }, '+ Add conversation'));
+  edBody.append(h('button', { class: 'btn', onclick: () => {
+    const id = Math.max(0, ...CONFIG.chats.map(c => c.id)) + 1;
+    CONFIG.chats.push({ id, name: 'New group', sub: '', group: true, avatar: 'group', photo: '', date: 'Today', members: defaultMembers(), msgs: [] }); save(); edChatId = id; go('chat');
+  } }, '+ Add group chat'));
+
+  edBody.append(secTitle('HOME SCREEN APPS (tap to edit, ▲▼ to reorder)'));
+  edBody.append(appRows('apps'));
+  edBody.append(h('button', { class: 'btn', onclick: () => addApp('apps', 24) }, '+ Add app'));
+  edBody.append(h('div', { class: 'btnrow' }, ['instagram', 'x'].map(k => h('button', { class: 'btn', onclick: () => quickAdd(k) }, '+ ' + KEY_LABEL[k]))));
+  edBody.append(secTitle('DOCK (max 4)'));
+  edBody.append(appRows('dock'));
+  edBody.append(h('button', { class: 'btn', onclick: () => addApp('dock', 4) }, '+ Add dock app'));
+
+  edBody.append(secTitle('APP CONTENT'));
+  edBody.append(h('div', { class: 'card' },
+    h('div', { class: 'erow', onclick: () => go('x') }, h('div', { class: 'mid' }, h('div', { class: 'nm' }, 'X feed'), h('div', { class: 'pv' }, 'Posts, photos, counts, tabs')), h('span', { class: 'chev' }, '›')),
+    h('div', { class: 'erow', onclick: () => go('ig') }, h('div', { class: 'mid' }, h('div', { class: 'nm' }, 'Instagram profile'), h('div', { class: 'pv' }, 'Profile, highlights, grid photos')), h('span', { class: 'chev' }, '›'))));
+
+  edBody.append(secTitle('LOCK SCREEN NOTIFICATIONS'));
+  const nc = h('div', { class: 'card' });
+  CONFIG.notifs.forEach((n, i) => nc.append(h('div', { class: 'erow', onclick: () => { edNotifIdx = i; go('notif'); } },
+    h('div', { class: 'mid' }, h('div', { class: 'nm' }, n.title || '(no title)'), h('div', { class: 'pv' }, n.body)), h('span', { class: 'chev' }, '›'))));
+  edBody.append(nc);
+  edBody.append(h('button', { class: 'btn', onclick: () => { CONFIG.notifs.push({ app: 'messages', title: 'New notification', body: 'Tap to edit', time: 'now', count: 0 }); save(); edNotifIdx = CONFIG.notifs.length - 1; go('notif'); } }, '+ Add notification'));
+
+  edBody.append(secTitle('WALLPAPER'));
+  const wc = h('div', { class: 'card' });
+  [['lock', 'Lock screen', 585, 1266], ['home', 'Home screen', 585, 1266]].forEach(([k, label, w, hg]) => {
+    wc.append(field(label, h('span', { style: 'display:flex;gap:8px;margin-left:auto' },
+      h('button', { class: 'mini', onclick: () => pickImage(w, hg, d => { CONFIG.wall[k] = d; save(); applyWalls(); toast('Wallpaper set'); }) }, 'Choose'),
+      h('button', { class: 'mini red', onclick: () => { CONFIG.wall[k] = ''; save(); applyWalls(); } }, 'Reset'))));
+  });
+  edBody.append(wc);
+
+  edBody.append(secTitle('DATA'));
+  edBody.append(h('div', { style: 'color:#8e8e93;font-size:13px;margin:0 4px 2px;line-height:1.35' }, 'Your edits live in this browser only. Export a file now and then (it includes photos and wallpapers).'));
+  edBody.append(h('div', { class: 'btnrow' }, h('button', { class: 'btn', onclick: exportFile }, 'Export file'), h('button', { class: 'btn', onclick: importFile }, 'Import file')));
+  edBody.append(h('div', { class: 'btnrow' }, h('button', { class: 'btn', onclick: copyConfig }, 'Copy as text'), h('button', { class: 'btn', onclick: pasteConfig }, 'Paste text')));
+  edBody.append(h('button', { class: 'btn red', onclick: () => {
+    if (!confirm('Reset everything (chats, apps, notifications, wallpapers) to the original?')) return;
+    const d = JSON.parse(DEFAULTS); CONFIG.chats = d.chats; CONFIG.notifs = d.notifs; CONFIG.wall = d.wall; CONFIG.apps = d.apps; CONFIG.dock = d.dock; CONFIG.x = d.x; CONFIG.ig = d.ig;
+    applyConfig(); edRender(); toast('Reset done');
+  } }, 'Reset to original'));
+}
+
+function edApp(){
+  const list = CONFIG[edAppList], a = list[edAppIdx]; if (!a) { edView = 'list'; return edList(); }
+  const locked = a.key === 'settings', keys = [...Object.keys(ICONS), 'custom'];
+  let prev = a.key;
+  const iconCtl = locked ? h('span', { style: 'margin-left:auto;color:#8e8e93;font-size:15px' }, 'Settings (locked)')
+    : select(a, 'key', keys.map(k => [k, k === 'custom' ? 'Custom…' : (KEY_LABEL[k] || k)]), false, () => {
+        if (!a.name || a.name === (KEY_LABEL[prev] || prev)) a.name = a.key === 'custom' ? 'New app' : (KEY_LABEL[a.key] || '');
+        prev = a.key; save(); edRender(); });
+  edBody.append(secTitle('APP'));
+  edBody.append(h('div', { class: 'card' }, field('Icon', iconCtl), field('Name', input(a, 'name')),
+    field('Badge number', input(a, 'badge', { type: 'number', num: true })),
+    field('Cloud icon', select(a, 'cloud', [['false', 'No'], ['true', 'Yes']], true))));
+  if (a.key === 'custom') {
+    edBody.append(secTitle('CUSTOM ICON'));
+    edBody.append(h('div', { class: 'card' }, field('Emoji / letter', input(a, 'emoji')), field('Color', input(a, 'bg', { type: 'color' })),
+      field('Photo icon', h('span', { style: 'display:flex;gap:8px;margin-left:auto' },
+        h('button', { class: 'mini', onclick: () => pickImage(160, 160, d => { a.img = d; save(); edRender(); }) }, 'Choose'),
+        h('button', { class: 'mini red', onclick: () => { a.img = ''; save(); edRender(); } }, 'Remove')))));
+  }
+  edBody.append(h('button', { class: 'btn red', onclick: () => {
+    if (locked) return toast('Settings can\u2019t be removed, it opens this editor');
+    list.splice(edAppIdx, 1); save(); go('list');
+  } }, 'Remove app'));
+}
+
+const PAL = ['#e8845c', '#6aa38f', '#9a7fc4', '#d96c8f', '#5b8def', '#c9a227'];
+const defaultMembers = () => [{ id: 1, name: 'Member 1', color: PAL[0] }, { id: 2, name: 'Member 2', color: PAL[1] }];
+const newFrom = c => (c.group && (c.members || [])[0]) ? { from: c.members[0].id } : {};
+function fromRow(c, m){
+  if (!c.group || m.me || !(c.members || []).length) return '';
+  const sel = h('select', null, c.members.map(x => h('option', { value: x.id }, x.name)));
+  sel.value = String(m.from ?? c.members[0].id); sel.onchange = () => { m.from = Number(sel.value); save(); };
+  return h('div', { class: 'mline sub' }, h('span', { style: 'font-size:12.5px;color:#8e8e93;flex:none;margin-top:6px' }, 'From'), sel);
+}
+function memberBlocks(c){
+  const card = h('div', { class: 'card' });
+  (c.members || []).forEach(mem => {
+    const del = h('button', { class: 'x', onclick: () => {
+      if (c.members.length <= 1) return toast('Keep at least one member');
+      const rest = c.members.filter(x => x !== mem); c.msgs.forEach(m => { if (m.from === mem.id) m.from = rest[0].id; }); c.members = rest; save(); edRender();
+    } }, '✕');
+    card.append(h('div', { class: 'mblk' }, h('div', { class: 'mline' }, input(mem, 'name'), del),
+      h('div', { class: 'mline sub2' }, input(mem, 'color', { type: 'color' }),
+        mb('Photo', () => pickImage(160, 160, d => { mem.photo = d; save(); edRender(); })), mb('Remove photo', () => { mem.photo = ''; save(); edRender(); }))));
+  });
+  return card;
+}
+function edChat(){
+  const c = CONFIG.chats.find(x => x.id === edChatId); if (!c) { edView = 'list'; return edList(); }
+  edBody.append(secTitle('PROFILE'));
+  edBody.append(h('div', { class: 'card' },
+    field('Name', input(c, 'name')), field('Header subtitle', input(c, 'sub')), field('Date label', input(c, 'date')),
+    field('Pinned on top', select(c, 'pinned', [['false', 'No'], ['true', 'Yes']], true)),
+    field('Group chat', select(c, 'group', [['false', 'No'], ['true', 'Yes']], true, () => { if (c.group) { if (!c.members) c.members = defaultMembers(); if (c.avatar === 'person') c.avatar = 'group'; } save(); edRender(); })),
+    field('Avatar', select(c, 'avatar', [['person', 'Person icon'], ['letter', 'First letter'], ['group', 'Group icon']])),
+    field('Photo', h('span', { style: 'display:flex;gap:8px;margin-left:auto' },
+      h('button', { class: 'mini', onclick: () => pickImage(220, 220, d => { c.photo = d; save(); edRender(); }) }, 'Choose'),
+      h('button', { class: 'mini red', onclick: () => { c.photo = ''; save(); edRender(); } }, 'Remove')))));
+
+  if (c.group) {
+    edBody.append(secTitle('MEMBERS (rename, color, photo)'));
+    edBody.append(memberBlocks(c));
+    edBody.append(h('button', { class: 'btn', onclick: () => { c.members = c.members || []; const id = Math.max(0, ...c.members.map(x => x.id)) + 1; c.members.push({ id, name: 'Member ' + id, color: PAL[(id - 1) % PAL.length] }); save(); edRender(); } }, '+ Add member'));
+  }
+  edBody.append(secTitle('MESSAGES (tap Them / Me to switch sides)'));
+  const card = h('div', { class: 'card' });
+  c.msgs.forEach((m, i) => {
+    const move = d => () => { const j = i + d; if (j < 0 || j >= c.msgs.length) return; [c.msgs[i], c.msgs[j]] = [c.msgs[j], c.msgs[i]]; save(); edRender(); };
+    const del = h('button', { class: 'x', onclick: () => { c.msgs.splice(i, 1); save(); edRender(); } }, '✕');
+    if ('sep' in m) {
+      const t = h('input', { type: 'text', value: m.sep, placeholder: 'Today 5.15 PM' }); t.oninput = () => { m.sep = t.value; save(); };
+      card.append(h('div', { class: 'mblk' }, h('div', { class: 'mline' }, h('span', { class: 'side tm' }, 'Time'), t, del),
+        h('div', { class: 'mline sub2' }, mb('▲', move(-1)), mb('▼', move(1)))));
+      return;
+    }
+    if (m.img) {
+      const sd = h('button', { class: 'side ' + (m.me ? 'me' : 'them'), onclick: () => { m.me = !m.me; save(); edRender(); } }, m.me ? 'Me' : 'Them');
+      const th = h('img', { src: m.img, style: 'width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none' });
+      const lb2 = h('input', { type: 'text', value: m.label || '', placeholder: 'Label e.g. Read 7.46 PM' }); lb2.oninput = () => { if (lb2.value) m.label = lb2.value; else delete m.label; save(); };
+      card.append(h('div', { class: 'mblk' },
+        h('div', { class: 'mline' }, sd, th, h('span', { style: 'flex:1;color:#8e8e93;font-size:14px' }, 'Photo'), mb('Replace', () => pickPhoto((d, w, hh) => { m.img = d; m.iw = w; m.ih = hh; save(); edRender(); })), del),
+        h('div', { class: 'mline sub' }, lb2), fromRow(c, m),
+        h('div', { class: 'mline sub2' }, mb('+ Time below', () => { c.msgs.splice(i + 1, 0, { sep: 'Today ' + fmtT(new Date()) }); save(); edRender(); }), mb('▲', move(-1)), mb('▼', move(1)))));
+      return;
+    }
+    const side = h('button', { class: 'side ' + (m.me ? 'me' : 'them'), onclick: () => { m.me = !m.me; save(); edRender(); } }, m.me ? 'Me' : 'Them');
+    const t = h('input', { type: 'text', value: m.t, placeholder: 'Message' }); t.oninput = () => { m.t = t.value; save(); };
+    const q = h('input', { type: 'text', value: m.quote || '', placeholder: 'Reply to… (optional)' }); q.oninput = () => { if (q.value) m.quote = q.value; else delete m.quote; save(); };
+    const lb = h('input', { type: 'text', value: m.label || '', placeholder: 'Label e.g. Read 7.46 PM' }); lb.oninput = () => { if (lb.value) m.label = lb.value; else delete m.label; save(); };
+    card.append(h('div', { class: 'mblk' },
+      h('div', { class: 'mline' }, side, t, del),
+      h('div', { class: 'mline sub' }, q), h('div', { class: 'mline sub' }, lb), fromRow(c, m),
+      h('div', { class: 'mline sub2' }, mb('+ Time below', () => { c.msgs.splice(i + 1, 0, { sep: 'Today ' + fmtT(new Date()) }); save(); edRender(); }), mb('▲', move(-1)), mb('▼', move(1)))));
+  });
+  if (!c.msgs.length) card.append(h('div', { class: 'mblk', style: 'color:#8e8e93;font-size:14px' }, 'No messages yet'));
+  edBody.append(card);
+  const end = () => { save(); edRender(); edBody.scrollTop = 1e6; };
+  edBody.append(h('div', { class: 'btnrow' },
+    h('button', { class: 'btn', onclick: () => { c.msgs.push({ me: false, t: '', ...newFrom(c) }); end(); } }, '+ Them'),
+    h('button', { class: 'btn', onclick: () => { c.msgs.push({ me: true, t: '' }); end(); } }, '+ Me'),
+    h('button', { class: 'btn', onclick: () => { c.msgs.push({ sep: 'Today ' + fmtT(new Date()) }); end(); } }, '+ Time')));
+  edBody.append(h('button', { class: 'btn', onclick: () => pickPhoto((d, w, hh) => { c.msgs.push({ me: false, t: '', img: d, iw: w, ih: hh, ...newFrom(c) }); end(); }) }, '+ Photo (tap Them / Me to switch side)'));
+  edBody.append(h('button', { class: 'btn red', onclick: () => {
+    if (!confirm('Delete this conversation?')) return;
+    CONFIG.chats = CONFIG.chats.filter(x => x.id !== c.id); save(); go('list');
+  } }, 'Delete conversation'));
+}
+
+function edNotif(){
+  const n = CONFIG.notifs[edNotifIdx]; if (!n) { edView = 'list'; return edList(); }
+  edBody.append(secTitle('NOTIFICATION'));
+  edBody.append(h('div', { class: 'card' },
+    field('App icon', select(n, 'app', NOTIF_APPS.map(k => [k, k]))), field('Title', input(n, 'title')), field('Body', input(n, 'body')),
+    field('Time label', input(n, 'time')), field('Badge number', input(n, 'count', { type: 'number', num: true })),
+    field('Stacked look', select(n, 'stack', [['false', 'No'], ['true', 'Yes']], true)),
+    field('Photo circle', select(n, 'thumb', [['false', 'No'], ['true', 'Yes']], true))));
+  edBody.append(h('button', { class: 'btn red', onclick: () => { CONFIG.notifs.splice(edNotifIdx, 1); save(); go('list'); } }, 'Delete notification'));
+}
+
+const yn = (obj, key) => select(obj, key, [['false', 'No'], ['true', 'Yes']], true);
+function inputArr(arr, i){ const e = h('input', { type: 'text', value: arr[i] || '' }); e.oninput = () => { arr[i] = e.value; save(); }; return e; }
+function ta(obj, key, rows){ const t = h('textarea', { rows: rows || 5 }); t.value = obj[key] || ''; t.oninput = () => { obj[key] = t.value; save(); }; return h('div', { class: 'fld ta' }, t); }
+function photoPick(label, obj, key, w, hg){
+  return field(label, h('span', { style: 'display:flex;gap:8px;margin-left:auto' },
+    h('button', { class: 'mini', onclick: () => pickImage(w, hg, d => { obj[key] = d; save(); edRender(); }) }, 'Choose'),
+    h('button', { class: 'mini red', onclick: () => { obj[key] = ''; save(); edRender(); } }, 'Remove')));
+}
+function thumbRow(arr, onRemove){
+  const row = h('div', { style: 'display:flex;flex-wrap:wrap;gap:12px;padding:12px' });
+  arr.forEach((src, k) => {
+    const th = h('div', { style: 'position:relative;width:64px;height:64px;border-radius:10px;background:#3a3a3e;background-size:cover;background-position:center' },
+      h('button', { class: 'x', style: 'position:absolute;top:-10px;right:-10px;background:#1c1c1e;border-radius:50%;padding:0 6px;font-size:14px', onclick: () => onRemove(k) }, '✕'));
+    if (src) th.style.backgroundImage = `url(${src})`; row.append(th);
+  });
+  if (!arr.length) row.append(h('span', { style: 'color:#8e8e93;font-size:14px' }, 'None yet'));
+  return row;
+}
+function edX(){
+  const X = CONFIG.x;
+  edBody.append(secTitle('HEADER'));
+  edBody.append(h('div', { class: 'card' }, photoPick('Your photo', X, 'avatar', 160, 160), field('Tab 1', inputArr(X.tabs, 0)), field('Tab 2', inputArr(X.tabs, 1)), field('Tab 3', inputArr(X.tabs, 2))));
+  edBody.append(secTitle('POSTS (tap to edit, ▲▼ to reorder)'));
+  const card = h('div', { class: 'card' });
+  X.posts.forEach((p, i) => {
+    const mv = d => e => { e.stopPropagation(); const j = i + d; if (j < 0 || j >= X.posts.length) return; [X.posts[i], X.posts[j]] = [X.posts[j], X.posts[i]]; save(); edRender(); };
+    card.append(h('div', { class: 'erow', onclick: () => { edPostIdx = i; go('xpost'); } },
+      h('div', { class: 'mid' }, h('div', { class: 'nm' }, (p.ad ? '[Ad] ' : '') + (p.name || '') + ' ' + (p.handle || '')), h('div', { class: 'pv' }, (p.text || '').replace(/\n/g, ' '))),
+      h('button', { class: 'x', style: 'color:#0a84ff', onclick: mv(-1) }, '▲'), h('button', { class: 'x', style: 'color:#0a84ff', onclick: mv(1) }, '▼'), h('span', { class: 'chev' }, '›')));
+  });
+  edBody.append(card);
+  edBody.append(h('button', { class: 'btn', onclick: () => {
+    X.posts.push({ name: 'Name', handle: '@handle', time: '1m', verified: false, ad: false, avatar: '', text: '', imgs: [], replies: '', reposts: '0', likes: '0', views: '0' });
+    save(); edPostIdx = X.posts.length - 1; go('xpost');
+  } }, '+ Add post'));
+}
+function edXPost(){
+  const p = CONFIG.x.posts[edPostIdx]; if (!p) { edView = 'x'; return edX(); }
+  p.imgs = p.imgs || [];
+  edBody.append(secTitle('WHO'));
+  edBody.append(h('div', { class: 'card' }, field('Name', input(p, 'name')), field('Handle', input(p, 'handle')), field('Time label', input(p, 'time')),
+    field('Verified badge', yn(p, 'verified')), field('Ad post', yn(p, 'ad')), photoPick('Profile photo', p, 'avatar', 160, 160)));
+  edBody.append(secTitle('TEXT'));
+  edBody.append(h('div', { class: 'card' }, ta(p, 'text', 7)));
+  edBody.append(secTitle('PHOTOS (up to 4)'));
+  edBody.append(h('div', { class: 'card' }, thumbRow(p.imgs, k => { p.imgs.splice(k, 1); save(); edRender(); })));
+  edBody.append(h('div', { class: 'btnrow' },
+    h('button', { class: 'btn', onclick: () => { if (p.imgs.length >= 4) return toast('Max 4 photos'); pickPhoto(d => { p.imgs.push(d); save(); edRender(); }); } }, '+ Add photo'),
+    h('button', { class: 'btn', onclick: () => { if (p.imgs.length >= 4) return toast('Max 4 photos'); p.imgs.push(''); save(); edRender(); } }, '+ Blank')));
+  edBody.append(secTitle('COUNTS (leave empty to hide)'));
+  edBody.append(h('div', { class: 'card' }, field('Replies', input(p, 'replies')), field('Reposts', input(p, 'reposts')), field('Likes', input(p, 'likes')), field('Views', input(p, 'views'))));
+  edBody.append(h('button', { class: 'btn red', onclick: () => { CONFIG.x.posts.splice(edPostIdx, 1); save(); go('x'); } }, 'Delete post'));
+}
+function edIG(){
+  ensureIG(); const G = CONFIG.ig;
+  edBody.append(secTitle('PROFILE'));
+  edBody.append(h('div', { class: 'card' }, field('Username', input(G, 'username')), field('Private (lock)', yn(G, 'private')), field('Name', input(G, 'name')),
+    photoPick('Profile photo', G, 'avatar', 200, 200), field('Note bubble', input(G, 'note')),
+    field('Posts', input(G, 'posts')), field('Followers', input(G, 'followers')), field('Following', input(G, 'following')),
+    field('"Add banners"', yn(G, 'banners')), field('Theme', select(G, 'theme', [['light', 'Light'], ['dark', 'Dark']]))));
+  edBody.append(secTitle('BIO'));
+  edBody.append(h('div', { class: 'card' }, ta(G, 'bio', 3)));
+  edBody.append(secTitle('HIGHLIGHTS'));
+  const hc = h('div', { class: 'card' });
+  (G.highlights = G.highlights || []).forEach((x, i) => hc.append(h('div', { class: 'mblk' }, h('div', { class: 'mline' }, input(x, 'name'),
+      h('button', { class: 'x', onclick: () => { G.highlights.splice(i, 1); save(); edRender(); } }, '✕')),
+    h('div', { class: 'mline sub2' }, mb('Photo', () => pickImage(160, 160, d => { x.photo = d; save(); edRender(); })), mb('Remove photo', () => { x.photo = ''; save(); edRender(); })))));
+  edBody.append(hc);
+  edBody.append(h('button', { class: 'btn', onclick: () => { G.highlights.push({ name: 'Highlight', photo: '' }); save(); edRender(); } }, '+ Add highlight'));
+  edBody.append(secTitle('GRID POSTS (tap ✕ to remove)'));
+  const gc = h('div', { class: 'card' });
+  (G.grid = G.grid || []).forEach((g, i) => {
+    const th = h('div', { style: 'width:44px;height:44px;border-radius:8px;background:#3a3a3e;background-size:cover;background-position:center;flex:none' }); if (g.img) th.style.backgroundImage = `url(${g.img})`;
+    gc.append(h('div', { class: 'mblk' }, h('div', { class: 'mline' }, th, mb('Photo', () => pickPhoto(d => { g.img = d; save(); edRender(); })),
+      mb(g.video ? 'Video: Yes' : 'Video: No', () => { g.video = !g.video; save(); edRender(); }),
+      mb('▲', () => { if (i > 0) { [G.grid[i - 1], G.grid[i]] = [G.grid[i], G.grid[i - 1]]; save(); edRender(); } }),
+      mb('▼', () => { if (i < G.grid.length - 1) { [G.grid[i + 1], G.grid[i]] = [G.grid[i], G.grid[i + 1]]; save(); edRender(); } }),
+      h('button', { class: 'x', onclick: () => { G.grid.splice(i, 1); save(); edRender(); } }, '✕'))));
+  });
+  edBody.append(gc);
+  edBody.append(h('button', { class: 'btn', onclick: () => pickPhoto(d => { G.grid.push({ img: d, video: false }); save(); edRender(); }) }, '+ Add grid photo'));
+
+  edBody.append(secTitle('HOME FEED POSTS (tap to edit, ▲▼ to reorder)'));
+  const pc = h('div', { class: 'card' });
+  G.feed.forEach((p, i) => {
+    const mv = d => e => { e.stopPropagation(); const j = i + d; if (j < 0 || j >= G.feed.length) return; [G.feed[i], G.feed[j]] = [G.feed[j], G.feed[i]]; save(); edRender(); };
+    pc.append(h('div', { class: 'erow', onclick: () => { edIgPostIdx = i; go('igpost'); } },
+      h('div', { class: 'mid' }, h('div', { class: 'nm' }, p.user || '(no name)'), h('div', { class: 'pv' }, (p.caption || '') + ' · ' + (p.imgs || []).length + ' photo(s)')),
+      h('button', { class: 'x', style: 'color:#0a84ff', onclick: mv(-1) }, '▲'), h('button', { class: 'x', style: 'color:#0a84ff', onclick: mv(1) }, '▼'), h('span', { class: 'chev' }, '›')));
+  });
+  edBody.append(pc);
+  edBody.append(h('button', { class: 'btn', onclick: () => { G.feed.push({ user: 'username', verified: false, avatar: '', music: '', imgs: [''], total: '', likes: '0', comments: '0', shares: '', caption: '', cmt: '', time: 'Just now' }); save(); edIgPostIdx = G.feed.length - 1; go('igpost'); } }, '+ Add post'));
+
+  edBody.append(secTitle('DIRECT MESSAGES (tap to edit)'));
+  const dc = h('div', { class: 'card' });
+  G.dms.forEach((d, i) => dc.append(h('div', { class: 'erow', onclick: () => { edDmIdx = i; go('igdmedit'); } },
+    h('div', { class: 'mid' }, h('div', { class: 'nm' }, (d.unread ? '● ' : '') + (d.name || d.username || '(no name)')), h('div', { class: 'pv' }, dmPreview(d))), h('span', { class: 'chev' }, '›'))));
+  edBody.append(dc);
+  edBody.append(h('button', { class: 'btn', onclick: () => { const id = Math.max(0, ...G.dms.map(x => x.id)) + 1; G.dms.push({ id, name: 'New person', username: 'username', avatar: '', unread: 0, time: 'now', theme: 'default', msgs: [] }); save(); edDmIdx = G.dms.length - 1; go('igdmedit'); } }, '+ Add conversation'));
+
+  edBody.append(secTitle('YOUR STORIES (upload from the app: tap + on your profile photo)'));
+  edBody.append(h('div', { class: 'card' }, thumbRow(G.myStories.map(x => x.img), k => { G.myStories.splice(k, 1); save(); edRender(); })));
+  edBody.append(secTitle('FRIENDS’ STORIES (tap to edit)'));
+  const fc = h('div', { class: 'card' });
+  G.friends.forEach((f, i) => fc.append(h('div', { class: 'erow', onclick: () => { edFriendIdx = i; go('igfriend'); } },
+    h('div', { class: 'mid' }, h('div', { class: 'nm' }, f.name || '(no name)'), h('div', { class: 'pv' }, (f.items || []).length + ' story item(s)')), h('span', { class: 'chev' }, '›'))));
+  edBody.append(fc);
+  edBody.append(h('button', { class: 'btn', onclick: () => { G.friends.push({ name: 'new_friend', avatar: '', seen: false, items: [{ img: '', text: '', reply: '', time: '1h' }] }); save(); edFriendIdx = G.friends.length - 1; go('igfriend'); } }, '+ Add friend'));
+}
+function edIGPost(){
+  ensureIG(); const G = CONFIG.ig, p = G.feed[edIgPostIdx]; if (!p) { edView = 'ig'; return edIG(); }
+  p.imgs = p.imgs || [];
+  edBody.append(secTitle('WHO'));
+  edBody.append(h('div', { class: 'card' }, field('Username', input(p, 'user')), field('Verified badge', yn(p, 'verified')), photoPick('Profile photo', p, 'avatar', 160, 160), field('Music line', input(p, 'music'))));
+  edBody.append(secTitle('PHOTOS (swipe in the app)'));
+  edBody.append(h('div', { class: 'card' }, thumbRow(p.imgs, k => { p.imgs.splice(k, 1); save(); edRender(); })));
+  edBody.append(h('div', { class: 'btnrow' },
+    h('button', { class: 'btn', onclick: () => { if (p.imgs.length >= 10) return toast('Max 10 photos'); pickPhoto(d => { p.imgs.push(d); save(); edRender(); }, 900); } }, '+ Add photo'),
+    h('button', { class: 'btn', onclick: () => { if (p.imgs.length >= 10) return toast('Max 10 photos'); p.imgs.push(''); save(); edRender(); } }, '+ Blank')));
+  edBody.append(h('div', { class: 'card', style: 'margin-top:10px' }, field('Counter total', input(p, 'total'))));
+  edBody.append(h('div', { style: 'color:#8e8e93;font-size:13px;margin:6px 4px 0' }, 'Counter total: the number after the slash, like 13 in "1/13". Leave empty to use the real number of photos.'));
+  edBody.append(secTitle('NUMBERS & TEXT'));
+  edBody.append(h('div', { class: 'card' }, field('Likes', input(p, 'likes')), field('Comments', input(p, 'comments')), field('Shares', input(p, 'shares')),
+    field('Time label', input(p, 'time')), field('Comments link', input(p, 'cmt'))));
+  edBody.append(secTitle('CAPTION'));
+  edBody.append(h('div', { class: 'card' }, ta(p, 'caption', 4)));
+  edBody.append(h('button', { class: 'btn red', onclick: () => { G.feed.splice(edIgPostIdx, 1); save(); go('ig'); } }, 'Delete post'));
+}
+function edIGDm(){
+  ensureIG(); const G = CONFIG.ig, d = G.dms[edDmIdx]; if (!d) { edView = 'ig'; return edIG(); }
+  edBody.append(secTitle('PERSON'));
+  edBody.append(h('div', { class: 'card' }, field('Name', input(d, 'name')), field('Username', input(d, 'username')), photoPick('Profile photo', d, 'avatar', 160, 160),
+    field('Unread (red badge)', input(d, 'unread', { type: 'number', num: true })), field('Time in inbox', input(d, 'time')),
+    field('Chat theme', select(d, 'theme', [['default', 'Default'], ['hearts', 'Hearts']]))));
+  edBody.append(secTitle('MESSAGES'));
+  const card = h('div', { class: 'card' });
+  const KINDS = [['text', 'Text'], ['storyreply', 'Story reply'], ['storyreact', 'Story reaction'], ['mention', 'Story mention'], ['share', 'Reel / post card'], ['photo', 'Photo']];
+  d.msgs.forEach((m, i) => {
+    const isSep = 'sep' in m, mv = dd => () => { const j = i + dd; if (j < 0 || j >= d.msgs.length) return; [d.msgs[i], d.msgs[j]] = [d.msgs[j], d.msgs[i]]; save(); edRender(); };
+    const del = h('button', { class: 'x', onclick: () => { d.msgs.splice(i, 1); save(); edRender(); } }, '✕');
+    const kindSel = h('select', { style: 'background:#262628;color:#fff;border:0;border-radius:8px;padding:6px 8px;font-size:13px;color-scheme:dark' },
+      [['sep', 'Time stamp'], ...KINDS].map(([v, l]) => h('option', { value: v }, l)));
+    kindSel.value = isSep ? 'sep' : (m.kind || 'text');
+    kindSel.onchange = () => { if (kindSel.value === 'sep') { m.sep = m.sep || ('TODAY ' + fmtT(new Date())); delete m.kind; } else { delete m.sep; m.kind = kindSel.value; if (m.t === undefined) m.t = ''; } save(); edRender(); };
+    const side = h('button', { class: 'side ' + (m.me ? 'me' : 'them'), onclick: () => { m.me = !m.me; save(); edRender(); } }, m.me ? 'Me' : 'Them');
+    const pin = (key, ph) => { const e = h('input', { type: 'text', value: m[key] || '', placeholder: ph }); e.oninput = () => { if (e.value) m[key] = e.value; else delete m[key]; save(); }; return h('div', { class: 'mline sub' }, e); };
+    const blk = h('div', { class: 'mblk' }, h('div', { class: 'mline' }, kindSel, isSep ? '' : side, h('span', { style: 'flex:1' }), del));
+    const k = m.kind || 'text';
+    if (isSep) blk.append(pin('sep', 'JUN 22, 1:48 PM'));
+    else if (k === 'text') blk.append(pin('t', 'Message'));
+    else if (k === 'storyreply' || k === 'storyreact') {
+      blk.append(pin('t', k === 'storyreact' ? 'Emoji' : 'Reply text'), pin('label', 'Custom label (optional)'),
+        h('div', { class: 'mline sub2' }, mb('Story photo', () => pickPhoto(dd => { m.storyImg = dd; save(); edRender(); }, 600)), mb('Remove photo', () => { delete m.storyImg; save(); edRender(); }),
+          h('span', { style: 'color:#8e8e93;font-size:12.500px' }, m.storyImg ? 'custom photo' : (m.me ? 'shows "Story unavailable"' : 'uses your latest story'))));
+    } else if (k === 'mention') {
+      blk.append(pin('label', 'Custom label (optional)'),
+        h('div', { class: 'mline sub2' }, mb('Story photo', () => pickPhoto(dd => { m.storyImg = dd; save(); edRender(); }, 700)), mb('Remove photo', () => { delete m.storyImg; save(); edRender(); }),
+          h('span', { style: 'color:#8e8e93;font-size:12.500px' }, m.storyImg ? 'custom photo' : (m.me ? 'uses your latest story' : 'shows "Story unavailable"'))));
+    } else if (k === 'share') {
+      blk.append(pin('user', 'Username on the card'), h('div', { class: 'mline sub2' }, mb('Card photo', () => pickPhoto(dd => { m.img = dd; save(); edRender(); }, 700)), mb('Remove', () => { m.img = ''; save(); edRender(); })));
+    } else if (k === 'photo') {
+      blk.append(h('div', { class: 'mline sub2' }, mb('Choose photo', () => pickPhoto((dd, w, hh) => { m.img = dd; m.iw = w; m.ih = hh; save(); edRender(); }, 900)), h('span', { style: 'color:#8e8e93;font-size:12.500px' }, m.img ? 'photo set' : 'no photo yet')));
+    }
+    blk.append(h('div', { class: 'mline sub2' }, mb('▲', mv(-1)), mb('▼', mv(1))));
+    card.append(blk);
+  });
+  if (!d.msgs.length) card.append(h('div', { class: 'mblk', style: 'color:#8e8e93;font-size:14px' }, 'No messages yet'));
+  edBody.append(card);
+  const add = m => () => { d.msgs.push(m()); save(); edRender(); edBody.scrollTop = 1e6; };
+  edBody.append(h('div', { class: 'btnrow wrap' },
+    h('button', { class: 'btn', onclick: add(() => ({ me: false, t: '' })) }, '+ Them'),
+    h('button', { class: 'btn', onclick: add(() => ({ me: true, t: '' })) }, '+ Me'),
+    h('button', { class: 'btn', onclick: add(() => ({ kind: 'storyreply', me: false, t: 'reply text' })) }, '+ Story reply (them)'),
+    h('button', { class: 'btn', onclick: add(() => ({ kind: 'storyreply', me: true, t: 'reply text' })) }, '+ Story reply (me)'),
+    h('button', { class: 'btn', onclick: add(() => ({ sep: 'TODAY ' + fmtT(new Date()) })) }, '+ Time stamp'),
+    h('button', { class: 'btn', onclick: add(() => ({ kind: 'share', me: false, user: 'username', img: '' })) }, '+ Reel card'),
+    h('button', { class: 'btn', onclick: add(() => ({ kind: 'mention', me: true })) }, '+ Story mention (me)'),
+    h('button', { class: 'btn', onclick: add(() => ({ kind: 'mention', me: false })) }, '+ Story mention (them)')));
+  edBody.append(h('button', { class: 'btn red', onclick: () => { G.dms.splice(edDmIdx, 1); save(); go('ig'); } }, 'Delete conversation'));
+}
+function edIGFriend(){
+  ensureIG(); const G = CONFIG.ig, f = G.friends[edFriendIdx]; if (!f) { edView = 'ig'; return edIG(); }
+  f.items = f.items || [];
+  edBody.append(secTitle('PROFILE'));
+  edBody.append(h('div', { class: 'card' }, field('Username', input(f, 'name')), photoPick('Profile photo', f, 'avatar', 160, 160), field('Already seen', yn(f, 'seen'))));
+  edBody.append(secTitle('STORY ITEMS'));
+  const card = h('div', { class: 'card' });
+  f.items.forEach((it, i) => {
+    const th = h('div', { style: 'width:44px;height:44px;border-radius:8px;background:#3a3a3e;background-size:cover;background-position:center;flex:none' }); if (it.img) th.style.backgroundImage = `url(${it.img})`;
+    const pin = (key, ph) => { const e = h('input', { type: 'text', value: it[key] || '', placeholder: ph }); e.oninput = () => { it[key] = e.value; save(); }; return h('div', { class: 'mline sub' }, e); };
+    card.append(h('div', { class: 'mblk' }, h('div', { class: 'mline' }, th, mb('Photo', () => pickPhoto(d => { it.img = d; save(); edRender(); }, 800)),
+        mb('▲', () => { if (i > 0) { [f.items[i - 1], f.items[i]] = [f.items[i], f.items[i - 1]]; save(); edRender(); } }),
+        mb('▼', () => { if (i < f.items.length - 1) { [f.items[i + 1], f.items[i]] = [f.items[i], f.items[i + 1]]; save(); edRender(); } }),
+        h('button', { class: 'x', onclick: () => { f.items.splice(i, 1); save(); edRender(); } }, '✕')),
+      pin('text', 'Text on the story'), pin('reply', 'Reply bubble text (optional)'), pin('time', 'Time e.g. 8h')));
+  });
+  edBody.append(card);
+  edBody.append(h('button', { class: 'btn', onclick: () => { f.items.push({ img: '', text: '', reply: '', time: '1h' }); save(); edRender(); } }, '+ Add story item'));
+  edBody.append(h('button', { class: 'btn red', onclick: () => { G.friends.splice(edFriendIdx, 1); save(); go('ig'); } }, 'Delete friend'));
+}
+const backupObj = () => ({ v: 2, chats: CONFIG.chats, notifs: CONFIG.notifs, wall: CONFIG.wall, apps: CONFIG.apps, dock: CONFIG.dock, x: CONFIG.x, ig: CONFIG.ig });
+function restoreObj(d){
+  if (!d || !Array.isArray(d.chats)) throw new Error('bad backup');
+  CONFIG.chats = d.chats; if (d.notifs) CONFIG.notifs = d.notifs; if (d.wall) CONFIG.wall = d.wall;
+  if (Array.isArray(d.apps)) CONFIG.apps = d.apps; if (Array.isArray(d.dock)) CONFIG.dock = d.dock; if (d.x) CONFIG.x = d.x; if (d.ig) CONFIG.ig = d.ig;
+  ensureSettings(); applyConfig();
+}
+async function exportFile(){
+  const name = 'my-phone-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  const blob = new Blob([JSON.stringify(backupObj())], { type: 'application/json' });
+  try {
+    const f = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'My phone backup' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); toast('Backup file saved');
+}
+function importFile(){
+  const f = mkFile('application/json,.json');
+  f.onchange = () => {
+    const file = f.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => { try { restoreObj(JSON.parse(r.result)); edRender(); toast('Backup restored'); } catch (e) { toast('That file is not a valid backup'); } };
+    r.readAsText(file);
+  };
+  f.click();
+}
+function copyConfig(){
+  const s = JSON.stringify(backupObj());
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(() => toast('Backup copied'), () => prompt('Copy this backup:', s));
+  else prompt('Copy this backup:', s);
+}
+function pasteConfig(){
+  const s = prompt('Paste your backup here:'); if (!s) return;
+  try { restoreObj(JSON.parse(s)); edRender(); toast('Backup restored'); } catch (e) { toast('That backup is not valid'); }
+}
+
+function openEditor(){ edView = 'list'; edBody.scrollTop = 0; edRender(); ed.classList.add('open'); setScreen('editor'); }
+$('edBack').onclick = () => { if (edView !== 'list') go({ xpost: 'x', igpost: 'ig', igfriend: 'ig', igdmedit: 'ig' }[edView] || 'list'); else { applyConfig(); ed.classList.remove('open'); setScreen('home'); } };
+
+/* =========================================================
+   X + INSTAGRAM APPS
+   ========================================================= */
+const GRADS = ['linear-gradient(135deg,#d7e1ec,#f1f3f6)','linear-gradient(135deg,#f6d365,#fda085)','linear-gradient(135deg,#a1c4fd,#c2e9fb)','linear-gradient(135deg,#fbc2eb,#a6c1ee)','linear-gradient(135deg,#d4fc79,#96e6a1)','linear-gradient(135deg,#cfd9df,#e2ebf0)','linear-gradient(135deg,#c3b6f5,#7b5dd6)'];
+const mkSvg = (inner, size, sw) => `<svg width="${size || 24}" height="${size || 24}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 1.8}" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const elHtml = (cls, inner) => { const e = h('div', { class: cls }); e.innerHTML = inner; return e; };
+function pic(src, i){ const d = h('div', { class: 'ph' }); if (src) d.style.backgroundImage = `url(${src})`; else d.style.background = GRADS[(i || 0) % GRADS.length]; return d; }
+function avImg(src, cls){ const d = h('div', { class: 'avc ' + (cls || '') }); if (src) d.style.backgroundImage = `url(${src})`; else { d.style.background = 'linear-gradient(#aab4c2,#7b8798)'; d.innerHTML = PERSON; } return d; }
+const XI = {
+  reply: '<path d="M21 11.500a8.500 8.500 0 0 1-12.200 7.600L3 21l1.900-5.200A8.500 8.500 0 1 1 21 11.500z"/>',
+  repost: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  like: '<path d="M20.800 4.600a5.500 5.500 0 0 0-7.800 0L12 5.600l-1-1a5.500 5.500 0 0 0-7.800 7.800l1 1L12 21l7.800-7.600 1-1a5.500 5.500 0 0 0 0-7.800z"/>',
+  views: '<path d="M5 21V11M11 21V4M17 21v-7"/>',
+  mark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  share: '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+};
+const VERIFIED = '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#1d9bf0"/><path d="M6.500 11.500l3 3 6-6.500" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function xText(t){
+  const wrap = h('div', { class: 'xt' }), full = t || '', lines = full.split('\n');
+  if (lines.length > 8 || full.length > 420) {
+    wrap.append(lines.slice(0, 8).join('\n').slice(0, 420) + '… ');
+    wrap.append(h('span', { class: 'more', onclick: () => { wrap.textContent = full; } }, 'Show more'));
+  } else wrap.textContent = full;
+  return wrap;
+}
+function renderX(){
+  const X = CONFIG.x;
+  $('xMy').innerHTML = ''; $('xMy').append(avImg(X.avatar));
+  const tabs = $('xTabs'); tabs.innerHTML = '';
+  (X.tabs || []).forEach((t, i) => { const el = h('div', { class: 'xtab' + (i === 0 ? ' on' : '') }, t); if (i === 0) el.insertAdjacentHTML('beforeend', mkSvg('<path d="M6 9l6 6 6-6"/>', 18, 2.200)); tabs.append(el); });
+  tabs.append(elHtml('xplus', mkSvg('<path d="M12 4v16M4 12h16"/>', 24, 2.200)));
+  $('xNav').innerHTML = '';
+  [['<path fill="currentColor" stroke="none" d="M12 2.500l9 6.500v11a1.500 1.500 0 0 1-1.500 1.500H15v-7H9v7H4.500A1.500 1.500 0 0 1 3 20V9z"/>', true], ['<circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/>'],
+   ['<circle cx="12" cy="12" r="8.500"/><path d="M5 20L19 4"/>'], ['<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.700 21a2 2 0 0 1-3.400 0"/>'],
+   ['<path d="M21 11.500a8.500 8.500 0 0 1-12.200 7.600L3 21l1.900-5.200A8.500 8.500 0 1 1 21 11.500z"/>']].forEach(([p, dot]) => { const el = elHtml('', mkSvg(p, 27, 2)); if (dot) el.append(h('span', { class: 'dot' })); $('xNav').append(el); });
+  const feed = $('xFeed'); feed.innerHTML = '';
+  X.posts.forEach((p, pi) => {
+    const head = h('div', { class: 'xh' }, h('span', { class: 'xn' }, p.name || ''));
+    if (p.verified) head.append(elHtml('xv', VERIFIED));
+    if (!p.ad) head.append(h('span', { class: 'xhd' }, ' ' + (p.handle || '') + (p.time ? ' · ' + p.time : '')));
+    head.append(p.ad ? elHtml('xrt', '<span>Ad</span>' + mkSvg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', 20, 3)) : elHtml('xrt', mkSvg('<path d="M4 4l16 16M20 4L4 20"/>', 20, 2.200)));
+    const b = h('div', { class: 'xb' }, head, xText(p.text));
+    const imgs = (p.imgs || []).slice(0, 4);
+    if (imgs.length) b.append(h('div', { class: 'xi n' + imgs.length }, imgs.map((src, k) => pic(src, pi * 2 + k))));
+    const it = (icon, n, cls) => { const e = elHtml('it ' + (cls || ''), mkSvg(XI[icon], 19, 1.800)); if (n !== undefined && n !== '') e.append(h('span', null, String(n))); return e; };
+    const like = it('like', p.likes, 'like');
+    like.onclick = () => { const on = like.classList.toggle('on'), n = parseInt(p.likes, 10), sp = like.querySelector('span'); if (sp && !isNaN(n)) sp.textContent = String(n + (on ? 1 : 0)); };
+    b.append(h('div', { class: 'xa' }, it('reply', p.replies), it('repost', p.reposts), like, it('views', p.views), it('mark'), it('share')));
+    feed.append(h('div', { class: 'xp' }, avImg(p.avatar), b));
+  });
+  feed.scrollTop = 0;
+}
+$('xFab').onclick = () => toast('Compose');
+function openX(){ renderX(); $('xapp').classList.add('open'); setScreen('x'); }
+
+let igTab = 'profile', sv = null, svTimer = null, svStart = 0, svLeft = 5000, svHeld = false, comp = null;
+function ensureIG(){
+  const G = CONFIG.ig;
+  if (!G.myStories) G.myStories = [];
+  if (!G.friends) G.friends = JSON.parse(DEFAULTS).ig.friends;
+  if (!G.feed) G.feed = JSON.parse(DEFAULTS).ig.feed;
+  if (!G.theme) G.theme = 'light';
+  if (!G.dms) G.dms = JSON.parse(DEFAULTS).ig.dms;
+}
+const IGI = {
+  heart: '<path d="M20.800 4.600a5.500 5.500 0 0 0-7.800 0L12 5.600l-1-1a5.500 5.500 0 0 0-7.800 7.800l1 1L12 21l7.800-7.600 1-1a5.500 5.500 0 0 0 0-7.800z"/>',
+  chat: '<path d="M21 11.500a8.500 8.500 0 0 1-12.200 7.600L3 21l1.900-5.200A8.500 8.500 0 1 1 21 11.500z"/>',
+  send: '<path d="M21 3L3 10.500l7 3 3 7z"/><path d="M21 3L10 13.500"/>',
+};
+const ownUser = G => ({ name: G.username, avatar: G.avatar, items: G.myStories, own: true });
+const myState = G => G.myStories.length ? (G.myStories.some(x => x.cf) ? ' story cf' : ' story') : '';
+
+function igProfile(G){
+  const top = $('igTop'); top.innerHTML = '';
+  const plus = elHtml('', mkSvg('<path d="M12 4v16M4 12h16"/>', 28, 1.800)); plus.style.cursor = 'pointer'; plus.onclick = startCompose; top.append(plus);
+  const un = h('div', { class: 'igun' });
+  if (G.private) un.insertAdjacentHTML('beforeend', mkSvg('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', 18, 2));
+  un.append(G.username || ''); un.insertAdjacentHTML('beforeend', mkSvg('<path d="M6 9l6 6 6-6"/>', 18, 2.200)); top.append(un);
+  top.append(h('div', { class: 'igr2' }, elHtml('', mkSvg('<path d="M12 21c-5 0-8-3-8-9s3-9 8-9 8 3 8 8c0 3-1.800 4.500-3.800 4.500-1.600 0-2.700-1-2.700-2.600V8.500"/><circle cx="12" cy="12" r="3"/>', 26, 1.800)), elHtml('', mkSvg('<path d="M4 8h16M4 16h16"/>', 28, 2))));
+
+  const sc = $('igScroll'); sc.innerHTML = '';
+  const av = h('div', { class: 'igav' + myState(G), onclick: () => G.myStories.length ? openStories([ownUser(G)], 0) : startCompose() }, avImg(G.avatar));
+  if (G.note) av.append(h('div', { class: 'ignote' }, G.note));
+  av.append(h('div', { class: 'igplus', onclick: e => { e.stopPropagation(); startCompose(); } }, '+'));
+  const stat = (n, l) => h('div', null, h('b', null, String(n)), l);
+  sc.append(h('div', { class: 'igp' }, av, h('div', { class: 'igr' }, h('div', { class: 'igname' }, G.name || ''),
+    h('div', { class: 'igstats' }, stat(G.posts, String(G.posts) === '1' ? 'post' : 'posts'), stat(G.followers, 'followers'), stat(G.following, 'following')))));
+  if (G.bio) sc.append(h('div', { class: 'igbio' }, G.bio));
+  if (G.banners) sc.append(elHtml('igchip', mkSvg('<path d="M12 5v14M5 12h14"/>', 16, 2) + '<span>Add banners</span>'));
+  sc.append(h('div', { class: 'igbtns' }, h('div', null, 'Edit profile'), h('div', null, 'Share profile'), elHtml('sq', mkSvg('<circle cx="10" cy="8" r="4" fill="currentColor"/><path d="M2 21c.5-4 3.500-6 8-6s7.500 2 8 6z" fill="currentColor"/><path d="M19 8v6M16 11h6" stroke-width="2"/>', 20, 1.600))));
+  const hl = h('div', { class: 'ighl' });
+  hl.append(h('div', { class: 'hl' }, elHtml('ring', mkSvg('<path d="M12 5v14M5 12h14"/>', 30, 1.600)), 'New'));
+  (G.highlights || []).forEach((x, i) => {
+    const r = h('div', { class: 'ring' }, pic(x.photo, i + 2));
+    hl.append(h('div', { class: 'hl', onclick: () => openStories([{ name: G.username, avatar: G.avatar, title: x.name, items: [{ img: x.photo, text: '', time: '' }] }], 0) }, r, x.name || ''));
+  });
+  sc.append(hl);
+  sc.append(h('div', { class: 'igtabs' }, elHtml('on', mkSvg('<rect x="4" y="4" width="4.500" height="4.500" fill="currentColor"/><rect x="9.800" y="4" width="4.500" height="4.500" fill="currentColor"/><rect x="15.500" y="4" width="4.500" height="4.500" fill="currentColor"/><rect x="4" y="9.800" width="4.500" height="4.500" fill="currentColor"/><rect x="9.800" y="9.800" width="4.500" height="4.500" fill="currentColor"/><rect x="15.500" y="9.800" width="4.500" height="4.500" fill="currentColor"/><rect x="4" y="15.500" width="4.500" height="4.500" fill="currentColor"/><rect x="9.800" y="15.500" width="4.500" height="4.500" fill="currentColor"/><rect x="15.500" y="15.500" width="4.500" height="4.500" fill="currentColor"/>', 26, 1)),
+    elHtml('', mkSvg('<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M10 8.500l5 3.500-5 3.500z"/>', 26, 1.800)), elHtml('', mkSvg('<rect x="4" y="5" width="16" height="15" rx="3"/><circle cx="12" cy="11.500" r="3"/><path d="M7 18c1-2.500 9-2.500 10 0"/>', 26, 1.800))));
+  const grid = h('div', { class: 'iggrid' });
+  (G.grid || []).forEach((g, i) => { const cell = h('div', { class: 'cell' }, pic(g.img, i + 3)); if (g.video) cell.append(elHtml('vid', mkSvg('<path d="M8 5l11 7-11 7z" fill="currentColor"/>', 12, 1))); grid.append(cell); });
+  sc.append(grid);
+}
+
+function igHome(G){
+  const top = $('igTop'); top.innerHTML = '';
+  const plus = elHtml('', mkSvg('<path d="M12 4v16M4 12h16"/>', 30, 1.800)); plus.style.cursor = 'pointer'; plus.onclick = startCompose;
+  const heart = elHtml('', mkSvg(IGI.heart, 28, 1.900)); heart.style.position = 'relative';
+  heart.insertAdjacentHTML('beforeend', '<i style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#ff3040"></i>');
+  top.append(plus, h('div', { style: "font-family:'Snell Roundhand','Brush Script MT',cursive;font-size:34px;font-weight:700;letter-spacing:-.5px" }, 'Instagram'), heart);
+  const sc = $('igScroll'); sc.innerHTML = '';
+  const tray = h('div', { class: 'igtray' });
+  const my = h('div', { class: 'tr', onclick: () => G.myStories.length ? openStories([ownUser(G)], 0) : startCompose() },
+    h('div', { class: 'trw ' + (G.myStories.length ? (G.myStories.some(x => x.cf) ? 'cf' : 'on') : '') }, avImg(G.avatar)), h('span', { class: 'l' }, 'Your story'));
+  if (!G.myStories.length) my.firstChild.append(h('div', { class: 'trplus', onclick: e => { e.stopPropagation(); startCompose(); } }, '+'));
+  tray.append(my);
+  const users = G.friends.filter(f => f.items && f.items.length).map(f => ({ name: f.name, avatar: f.avatar, items: f.items, ref: f }));
+  users.forEach((u, i) => tray.append(h('div', { class: 'tr', onclick: () => openStories(users, i) }, h('div', { class: 'trw ' + (u.ref.seen ? 'seen' : 'on') }, avImg(u.avatar)), h('span', { class: 'l' }, u.name))));
+  sc.append(tray);
+
+  (G.feed || []).forEach((p, pi) => {
+    const imgs = (p.imgs && p.imgs.length) ? p.imgs : [''], n = imgs.length, total = Math.max(parseInt(p.total, 10) || n, n);
+    const nameB = h('b', null, p.user || ''); if (p.verified) nameB.append(elHtml('xv', VERIFIED));
+    const t = h('div', { class: 't' }, nameB);
+    if (p.music) t.append(h('small', null, elHtml('', mkSvg('<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>', 14, 2)), p.music));
+    const head = h('div', { class: 'iph' }, avImg(p.avatar), t, elHtml('', mkSvg('<path d="M4 8h16M4 16h16"/>', 26, 2)));
+    const scr = h('div', { class: 'ipscroll' }, imgs.map((src, k) => pic(src, pi * 3 + k)));
+    const car = h('div', { class: 'ipcar' }, scr);
+    const dn = Math.min(total, 6); let cnt = null, dots = null;
+    if (total > 1) { cnt = h('div', { class: 'ipcnt' }, `1/${total}`); car.append(cnt); dots = h('div', { class: 'ipdots' }); for (let k = 0; k < dn; k++) dots.append(h('i', { class: k === 0 ? 'on' : '' })); }
+    scr.onscroll = () => {
+      const i = Math.round(scr.scrollLeft / (scr.clientWidth || 1));
+      if (cnt) cnt.textContent = `${Math.min(i + 1, total)}/${total}`;
+      if (dots) [...dots.children].forEach((d, k) => d.classList.toggle('on', k === Math.min(i, dn - 1)));
+    };
+    const it = (icon, txt, cls) => { const e = elHtml('it ' + (cls || ''), mkSvg(icon, 26, 1.800)); if (txt) e.append(h('span', null, txt)); return e; };
+    const like = it(IGI.heart, p.likes, 'like');
+    like.onclick = () => { const on = like.classList.toggle('on'), v = parseInt(p.likes, 10), sp = like.querySelector('span'); if (sp && !isNaN(v) && /^\d+$/.test(String(p.likes))) sp.textContent = String(v + (on ? 1 : 0)); };
+    const acts = h('div', { class: 'ipacts' }, like, it(IGI.chat, p.comments), it(IGI.send, p.shares), h('div', { class: 'sp' }), it('<path d="M6 3h12v18l-6-4-6 4z"/>', ''));
+    const post = h('div', { class: 'ipost' }, head, car);
+    if (dots) post.append(dots);
+    post.append(acts);
+    if (p.caption) post.append(h('div', { class: 'ipcap' }, h('b', null, (p.user || '') + ' '), p.caption));
+    if (p.cmt) post.append(h('div', { class: 'ipcom' }, p.cmt));
+    if (p.time) post.append(h('div', { class: 'iptime' }, p.time));
+    sc.append(post);
+  });
+  sc.append(h('div', { class: 'igcaught' }, elHtml('', mkSvg('<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>', 44, 1.500)), h('b', null, "You're all caught up"), h('span', null, "You've seen all new posts from the past 3 days.")));
+}
+
+function dmUnread(G){ return (G.dms || []).reduce((n, d) => n + (d.unread || 0), 0); }
+function igNav(G){
+  const nav = $('igNav'); nav.innerHTML = '';
+  const item = (html, fn) => { const e = elHtml('', html); e.onclick = fn; return e; };
+  const homeOn = igTab === 'home', dmOn = igTab === 'dm';
+  nav.append(item(homeOn ? '<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.500l9 7.500v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10z"/></svg>' : mkSvg('<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', 27, 1.900), () => { igTab = 'home'; renderIG(); }));
+  nav.append(item(mkSvg('<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M10 8.500l5 3.500-5 3.500z"/>', 27, 1.900), () => toast('Not built yet')));
+  const dm = item(dmOn ? '<svg width="27" height="27" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round"><path d="M21 3L3 10.500l7 3 3 7z"/></svg>' : mkSvg(IGI.send, 27, 1.900), () => { igTab = 'dm'; renderIG(); });
+  const n = dmUnread(G); if (n) dm.append(h('span', { class: 'nbadge2' }, String(n)));
+  nav.append(dm);
+  nav.append(item(mkSvg('<circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/>', 27, 1.900), () => toast('Not built yet')));
+  const me = avImg(G.avatar, igTab === 'profile' ? 'on' : ''); me.onclick = () => { igTab = 'profile'; renderIG(); }; nav.append(me);
+}
+
+function dmPreview(d){
+  const m = [...d.msgs].reverse().find(x => !('sep' in x)); if (!m) return '';
+  const k = m.kind || 'text', you = m.me ? 'You: ' : '';
+  if (k === 'storyreply') return m.me ? 'You replied to their story: ' + (m.t || '') : 'Replied to your story: ' + (m.t || '');
+  if (k === 'storyreact') return m.me ? 'You reacted to their story' : 'Reacted to your story';
+  if (k === 'mention') return m.me ? 'You mentioned them in your story' : 'Mentioned you in their story';
+  if (k === 'photo') return you + 'Sent a photo';
+  if (k === 'share') return you + 'Sent a reel';
+  return you + (m.t || '');
+}
+function igInbox(G){
+  const top = $('igTop'); top.innerHTML = '';
+  const back = elHtml('', mkSvg('<path d="M15 5l-7 7 7 7"/>', 28, 2)); back.style.cursor = 'pointer'; back.onclick = () => { igTab = 'home'; renderIG(); };
+  const un = h('div', { class: 'igun', style: 'margin-right:auto;margin-left:14px' }, G.username || ''); un.insertAdjacentHTML('beforeend', mkSvg('<path d="M6 9l6 6 6-6"/>', 18, 2.200));
+  top.append(back, un, h('div', { class: 'igr2' }, elHtml('', mkSvg('<path d="M12 20h8"/><path d="M16.500 3.500a2.100 2.100 0 0 1 3 3L8 18l-4 1 1-4z"/>', 26, 1.800))));
+  const sc = $('igScroll'); sc.innerHTML = '';
+  sc.append(elHtml('dmsearch', mkSvg('<circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/>', 20, 2) + '<span>Search</span>'));
+  sc.append(h('div', { style: 'padding:6px 16px 8px;font-size:17px;font-weight:700' }, 'Messages'));
+  G.dms.forEach(d => {
+    const un2 = (d.unread || 0) > 0;
+    sc.append(h('div', { class: 'dmrow' + (un2 ? ' un' : ''), onclick: () => openDm(d.id) }, avImg(d.avatar),
+      h('div', { class: 't' }, h('b', null, d.name || d.username || ''), h('span', null, dmPreview(d) + (d.time ? ' · ' + d.time : ''))),
+      un2 ? h('i', { class: 'dot' }) : elHtml('', mkSvg('<path d="M9 4l-1.500 2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.500L15 4z"/><circle cx="12" cy="13" r="3.500"/>', 24, 1.600))));
+  });
+}
+
+function renderIG(){
+  ensureIG(); const G = CONFIG.ig, dark = G.theme === 'dark';
+  $('igapp').classList.toggle('dark', dark); phone.dataset.igdark = dark ? '1' : '0';
+  if (igTab === 'home') igHome(G); else if (igTab === 'dm') igInbox(G); else igProfile(G);
+  igNav(G); $('igScroll').scrollTop = 0;
+}
+
+/* ---- direct message thread ---- */
+let dmId = null, dmAs = true;
+const curDm = () => CONFIG.ig.dms.find(x => x.id === dmId);
+const dmEmoji = t => !!t && /^[\p{Extended_Pictographic}\u200d\ufe0f\s]{1,14}$/u.test(t);
+const DMI = {
+  call: mkSvg('<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 26, 1.700),
+  video: mkSvg('<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/>', 28, 1.700),
+  sticker: mkSvg('<path d="M20 12a8 8 0 1 1-8-8"/><path d="M9 14c1 1.500 5 1.500 6 0M9 9.500h.01M15 9.500h.01M18 3v6M15 6h6"/>', 28, 1.700),
+  mic: mkSvg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>', 24, 1.800),
+  gal: mkSvg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 16l-5-5-8 8"/>', 24, 1.800),
+  stk: mkSvg('<path d="M20 12a8 8 0 1 1-8-8h5a3 3 0 0 1 3 3z"/><path d="M9 14c1 1.500 5 1.500 6 0M9 9.500h.01M15 9.500h.01"/>', 24, 1.800),
+  plus: mkSvg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 26, 1.800),
+  cam: mkSvg('<path d="M9 4L7.500 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.500L15 4z"/><circle cx="12" cy="13" r="3.500"/>', 24, 2),
+  remix: mkSvg('<circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M7.500 16L17 4M16.500 16L7 4M19 3v4M17 5h4"/>', 22, 1.800),
+};
+function openDm(id){
+  dmId = id; const d = curDm(), G = CONFIG.ig; if (!d) return;
+  if (d.unread) { d.unread = 0; save(); }
+  const hearts = d.theme === 'hearts', light = !hearts && G.theme !== 'dark';
+  const box = $('igdm'); box.className = 'appwin slide open' + (hearts ? ' hearts' : light ? ' light' : '');
+  phone.dataset.igdark = light ? '0' : '1'; dmAs = true;
+  box.innerHTML = '';
+  const back = elHtml('bk', mkSvg('<path d="M19 12H5M12 5l-7 7 7 7"/>', 28, 2)); back.onclick = closeDm;
+  box.append(h('div', { class: 'dmhead' }, back, avImg(d.avatar), h('div', { class: 'who' }, h('b', null, d.name || d.username || ''), h('span', null, d.username || '')),
+    h('div', { class: 'ic' }, elHtml('', DMI.sticker), elHtml('', DMI.call), elHtml('', DMI.video))));
+  const msgs = h('div', { id: 'dmMsgs' }); box.append(msgs);
+  const input = h('input', { placeholder: 'Message…', autocomplete: 'off' });
+  const bar = h('div', { class: 'dmbar' });
+  const cam = elHtml('dmcam', DMI.cam); cam.onclick = () => pickPhoto(dmSendPhoto, 900);
+  const mic = elHtml('', DMI.mic); mic.onclick = () => toast('Voice messages are not built');
+  const gal = elHtml('', DMI.gal); gal.onclick = () => pickPhoto(dmSendPhoto, 900);
+  const stk = elHtml('', DMI.stk); stk.onclick = () => toast('Stickers are not built');
+  const plus = elHtml('', DMI.plus);
+  const snd = h('div', { class: 'snd' }, 'Send');
+  bar.append(cam, input, h('div', { class: 'ic' }, mic, gal, stk, plus), snd);
+  box.append(bar, h('div', { id: 'dmMenu' }));
+  const upd = () => { bar.classList.toggle('has', !!input.value.trim()); bar.classList.toggle('them', !dmAs); };
+  const send = () => { const v = input.value.trim(); if (!v) return; dmPush({ me: dmAs, t: v }); input.value = ''; upd(); };
+  input.addEventListener('input', upd); input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); }); snd.onclick = send;
+  // tap + = switch Me / Them, hold + = menu
+  let pt = null, long = false;
+  plus.addEventListener('pointerdown', () => { long = false; clearTimeout(pt); pt = setTimeout(() => { long = true; pt = null; dmPlusMenu(); }, 450); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => plus.addEventListener(t, () => { clearTimeout(pt); pt = null; }));
+  plus.addEventListener('click', () => { if (long) { long = false; return; } dmAs = !dmAs; upd(); });
+  // hold a message = edit / move / delete
+  let lt = null, ls = null;
+  msgs.addEventListener('pointerdown', e => { const el = e.target.closest('[data-dm]'); if (!el || !el._m) return; ls = { x: e.clientX, y: e.clientY }; clearTimeout(lt); lt = setTimeout(() => { lt = null; dmMsgMenu(el); }, 450); });
+  msgs.addEventListener('pointermove', e => { if (lt && ls && Math.hypot(e.clientX - ls.x, e.clientY - ls.y) > 10) { clearTimeout(lt); lt = null; } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => msgs.addEventListener(t, () => { clearTimeout(lt); lt = null; }));
+  msgs.addEventListener('contextmenu', e => { const el = e.target.closest('[data-dm]'); if (!el || !el._m) return; e.preventDefault(); clearTimeout(lt); dmMsgMenu(el); });
+  renderDmMsgs(); setScreen('ig');
+}
+function closeDm(){ $('igdm').classList.remove('open'); dmId = null; renderIG(); }
+function dmPush(m){ const d = curDm(); if (!d) return; d.msgs.push(m); d.time = 'now'; save(); renderDmMsgs(); }
+function dmSendPhoto(img, iw, ih){ dmPush({ me: dmAs, kind: 'photo', img, iw, ih }); }
+function renderDmMsgs(keep){
+  const d = curDm(), G = CONFIG.ig, box = $('dmMsgs'); if (!d || !box) return;
+  const st = box.scrollTop; box.innerHTML = '';
+  const tag = (el, m) => { el.setAttribute('data-dm', '1'); el._m = m; return el; };
+  d.msgs.forEach(m => {
+    const side = m.me ? 'me' : 'them';
+    if ('sep' in m) { box.append(tag(h('div', { class: 'dmsep' }, m.sep || ''), m)); return; }
+    const k = m.kind || 'text';
+    if (k === 'storyreply' || k === 'storyreact') {
+      const what = k === 'storyreact' ? 'reacted' : 'replied';
+      box.append(tag(h('div', { class: 'dmlab ' + side }, m.label || (m.me ? `You ${what} to their story` : `${d.name || d.username} ${what} to your story`)), m));
+      const img = m.storyImg || (!m.me && G.myStories.length ? G.myStories[G.myStories.length - 1].img : null);
+      if (img === null && m.me) box.append(tag(h('div', { class: 'dmunav ' + side }, 'Story unavailable', h('i')), m));
+      else box.append(tag(h('div', { class: 'dmstory ' + side }, pic(img || '', 5)), m));
+      box.append(tag(h('div', { class: 'dmb ' + side + (k === 'storyreact' || dmEmoji(m.t) ? ' emo' : '') }, m.t || ''), m));
+    } else if (k === 'mention') {
+      const img = m.storyImg || (G.myStories.length ? G.myStories[G.myStories.length - 1].img : '');
+      if (m.me) {
+        box.append(tag(h('div', { class: 'dmlab me' }, m.label || `You mentioned @${d.username || ''} in your story`), m));
+        box.append(tag(h('div', { class: 'dmbig me' }, pic(img, 6)), m));
+      } else {
+        const tx = h('div', { class: 'tx' }, h('div', null, m.label || 'Mentioned you in their story'));
+        if (m.storyImg) tx.append(h('div', { class: 'dmbig' }, pic(m.storyImg, 6))); else tx.append(h('div', null, 'Story unavailable'));
+        box.append(tag(h('div', { class: 'dmment' }, avImg(d.avatar), tx), m));
+      }
+    } else if (k === 'share') {
+      const card = h('div', { class: 'dmcard' }, pic(m.img || '', 3), elHtml('play', '<svg width="64" height="64" viewBox="0 0 24 24" fill="#fff"><path d="M8 5l11 7-11 7z"/></svg>'),
+        h('div', { class: 'ct' }, avImg(m.avatar || ''), m.user || ''));
+      box.append(tag(h('div', { class: 'dmshare ' + side }, card, h('div', { class: 'dmside' }, elHtml('', mkSvg(IGI.send, 22, 1.800)), elHtml('', DMI.remix))), m));
+    } else if (k === 'photo') {
+      const im = h('img', { src: m.img, alt: '' }); if (m.iw && m.ih) { im.setAttribute('width', m.iw); im.setAttribute('height', m.ih); } else im.onload = () => { box.scrollTop = box.scrollHeight; };
+      box.append(tag(h('div', { class: 'dmpic ' + side }, im), m));
+    } else box.append(tag(h('div', { class: 'dmb ' + side + (dmEmoji(m.t) ? ' emo' : '') }, m.t || ''), m));
+  });
+  box.scrollTop = keep ? st : 1e6;
+}
+function dmMenuAt(items, left, top, width){
+  const menu = $('dmMenu'); menu.innerHTML = '';
+  const bx = h('div', { class: 'cmenu' }); items.forEach(([l, fn, red]) => bx.append(h('div', { class: red ? 'del' : '', onclick: () => { if (!menuReady()) return; menu.classList.remove('show'); fn(); } }, l)));
+  menu.append(h('div', { class: 'cb2', onclick: () => { if (menuReady()) menu.classList.remove('show'); } }), bx); menu.classList.add('show'); menuStamp = Date.now();
+  bx.style.width = (width || 190) + 'px'; bx.style.left = left + 'px'; bx.style.top = top + 'px';
+}
+function dmPlusMenu(){
+  const items = [['Photo', () => pickPhoto(dmSendPhoto, 900)],
+    ['Time stamp', () => dmPush({ sep: 'TODAY ' + fmtT(new Date()) })],
+    ['Story reply', () => { const t = prompt('Reply text', ''); if (t) dmPush({ me: dmAs, kind: 'storyreply', t }); }],
+    ['Story reaction', () => { const t = prompt('Emoji', '🔥'); if (t) dmPush({ me: dmAs, kind: 'storyreact', t }); }],
+    ['Story mention', () => dmPush({ me: dmAs, kind: 'mention' })],
+    ['Reel / post card', () => { const u = prompt('Username on the card', 'username'); if (u) dmPush({ me: dmAs, kind: 'share', user: u, img: '' }); }]];
+  dmMenuAt(items, 16, Math.max(70, 844 - 34 - 52 - items.length * 46 - 12), 210);
+}
+function dmMsgMenu(el){
+  const m = el._m, d = curDm(), i = d.msgs.indexOf(m), textual = ('sep' in m) || !m.kind || m.kind === 'text' || m.kind === 'storyreply' || m.kind === 'storyreact';
+  const keepRender = () => { save(); renderDmMsgs(true); };
+  const items = [];
+  if (textual) items.push(['Edit', () => { const key = ('sep' in m) ? 'sep' : 't', v = prompt('Edit', m[key] || ''); if (v === null) return; m[key] = v; keepRender(); }]);
+  items.push(['Move up', () => { if (i > 0) { [d.msgs[i - 1], d.msgs[i]] = [d.msgs[i], d.msgs[i - 1]]; keepRender(); } }],
+    ['Move down', () => { if (i < d.msgs.length - 1) { [d.msgs[i + 1], d.msgs[i]] = [d.msgs[i], d.msgs[i + 1]]; keepRender(); } }],
+    ['Delete', () => { d.msgs.splice(i, 1); keepRender(); }, true]);
+  const k = parseFloat(getComputedStyle(phone).getPropertyValue('--k')) || 1, pr = phone.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const W = 190, H = items.length * 46, left = ('sep' in m) ? 195 - W / 2 : (m.me ? (r.right - pr.left) / k - W : (r.left - pr.left) / k);
+  const below = (r.bottom - pr.top) / k + 8;
+  dmMenuAt(items, Math.max(10, Math.min(390 - W - 10, left)), below + H > 820 ? Math.max(70, (r.top - pr.top) / k - H - 8) : below, W);
+}
+
+/* ---- story viewer ---- */
+function stopStory(){ clearTimeout(svTimer); svTimer = null; }
+function openStories(users, u){ sv = { users, u: u || 0, i: 0 }; $('igstory').classList.add('open'); setScreen('story'); showStory(); }
+function closeStories(){ stopStory(); $('igstory').classList.remove('open'); sv = null; setScreen('ig'); renderIG(); }
+function nextStory(){
+  if (!sv) return; const U = sv.users[sv.u];
+  if (sv.i < U.items.length - 1) { sv.i++; showStory(); }
+  else if (sv.u < sv.users.length - 1) { sv.u++; sv.i = 0; showStory(); }
+  else closeStories();
+}
+function prevStory(){ if (!sv) return; if (sv.i > 0) { sv.i--; showStory(); } else if (sv.u > 0) { sv.u--; sv.i = 0; showStory(); } else showStory(); }
+function svPause(){ if (svHeld) return; svHeld = true; clearTimeout(svTimer); svLeft -= Date.now() - svStart; const f = document.querySelector('.svbar i.cur'); if (f) f.style.animationPlayState = 'paused'; }
+function svResume(){ if (!svHeld) return; svHeld = false; svStart = Date.now(); const f = document.querySelector('.svbar i.cur'); if (f) f.style.animationPlayState = 'running'; svTimer = setTimeout(nextStory, Math.max(50, svLeft)); }
+function svMore(){
+  const U = sv.users[sv.u];
+  if (U.own && confirm('Delete this story?')) { U.items.splice(sv.i, 1); save(); if (!U.items.length) closeStories(); else { if (sv.i >= U.items.length) sv.i = U.items.length - 1; showStory(); } }
+  else if (!U.own) toast('More options');
+}
+function showStory(){
+  const U = sv && sv.users[sv.u], it = U && U.items[sv.i]; if (!it) return closeStories();
+  if (U.ref && !U.ref.seen) { U.ref.seen = true; save(); }
+  clearTimeout(svTimer); svHeld = false; svLeft = 5000; svStart = Date.now();
+  const box = $('igstory'); box.innerHTML = '';
+  const media = h('div', { class: 'svmedia' }, pic(it.img, sv.u + sv.i));
+  const bars = h('div', { class: 'svbars' }); U.items.forEach((_, j) => bars.append(h('div', { class: 'svbar' }, h('i', { class: j < sv.i ? 'done' : j === sv.i ? 'cur' : '' }))));
+  media.append(bars, h('div', { class: 'svwho' }, avImg(U.avatar), h('b', null, U.name || ''), h('span', null, U.title ? '· ' + U.title : (it.time || '')),
+    h('div', { class: 'svr' }, h('span', { class: 'svdots', onclick: svMore }, '···'), h('span', { class: 'svx', onclick: closeStories }, '✕'))));
+  if (it.text) media.append(h('div', { class: 'svtext' }, it.text));
+  if (it.cap) media.append(h('div', { class: 'svcap' }, it.cap));
+  if (it.reply) media.append(h('div', { class: 'svreply' }, avImg(''), h('div', null, it.reply)));
+  let t0 = 0;
+  media.addEventListener('pointerdown', e => { if (e.target.closest('.svdots,.svx')) return; t0 = Date.now(); svPause(); });
+  media.addEventListener('pointerup', e => {
+    if (!t0) return; const dt = Date.now() - t0; t0 = 0; const r = media.getBoundingClientRect(), rel = r.width ? (e.clientX - r.left) / r.width : 1;
+    svResume(); if (dt < 250) { if (rel < .35) prevStory(); else nextStory(); }
+  });
+  media.addEventListener('pointercancel', () => { t0 = 0; svResume(); });
+  box.append(media);
+  box.append(U.own
+    ? h('div', { class: 'svbot' }, h('div', { class: 'svpill', style: 'border-color:transparent;padding:0' }, 'Seen by 0'), elHtml('', mkSvg('<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>', 26, 1.800)))
+    : h('div', { class: 'svbot' }, h('div', { class: 'svpill', onclick: () => toast('Message sent') }, 'Send message…'), elHtml('', mkSvg(IGI.heart, 28, 1.800)), elHtml('', mkSvg(IGI.chat, 28, 1.800)), elHtml('', mkSvg(IGI.send, 28, 1.800))));
+  svTimer = setTimeout(nextStory, svLeft);
+}
+
+/* ---- story composer ---- */
+function startCompose(){
+  pickPhoto(d => { comp = { img: d, cap: '', text: '' }; renderComp(); $('igcomp').classList.add('open'); setScreen('story'); }, 800);
+}
+function closeComp(){ $('igcomp').classList.remove('open'); comp = null; setScreen('ig'); }
+function shareStory(cf){
+  ensureIG(); CONFIG.ig.myStories.push({ img: comp.img, text: comp.text, cap: comp.cap, time: 'now', cf: !!cf }); save();
+  closeComp(); renderIG(); toast('Shared to your story');
+}
+function renderComp(){
+  const box = $('igcomp'); box.innerHTML = '';
+  const media = h('div', { class: 'cpmedia' }, pic(comp.img, 1));
+  if (comp.text) media.append(h('div', { class: 'cptext' }, comp.text));
+  media.append(h('div', { class: 'cpcap', onclick: () => { const t = prompt('Add a caption…', comp.cap || ''); if (t !== null) { comp.cap = t; renderComp(); } } }, comp.cap || 'Add a caption…'));
+  media.append(h('div', { class: 'cpclose', onclick: closeComp }, '✕')); box.append(media);
+  const tool = (i, label, fn) => { const e = h('div', { class: 'cptool', style: `top:${12 + i * 52}px`, onclick: fn }); if (label.startsWith('<')) e.innerHTML = label; else e.textContent = label; media.append(e); };
+  tool(0, 'Aa', () => { const t = prompt('Text', comp.text || ''); if (t !== null) { comp.text = t; renderComp(); } });
+  tool(1, mkSvg('<path d="M20 12a8 8 0 1 1-8-8h5a3 3 0 0 1 3 3z"/><path d="M9 14c1 1.500 5 1.500 6 0M9 9.500h.01M15 9.500h.01"/>', 22, 1.800), () => toast('Not available'));
+  tool(2, mkSvg('<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>', 22, 1.800), () => toast('Not available'));
+  tool(3, mkSvg('<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z" fill="currentColor"/>', 22, 1), () => toast('Not available'));
+  tool(4, mkSvg('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/>', 22, 1.800), () => toast('Not available'));
+  const bar = h('div', { class: 'cpbar' },
+    h('div', { class: 'cpbtn', onclick: () => shareStory(false) }, avImg(CONFIG.ig.avatar), 'Your story'),
+    h('div', { class: 'cpbtn', onclick: () => shareStory(true) }, elHtml('gs', '★'), 'Close Friends'),
+    elHtml('cpgo', mkSvg('<path d="M4 12h16M13 5l7 7-7 7"/>', 24, 2.400)));
+  bar.lastChild.onclick = () => shareStory(false);
+  box.append(bar);
+}
+function openIG(){ igTab = 'profile'; renderIG(); $('igapp').classList.add('open'); setScreen('ig'); }
+
+/* ---------- start ---------- */
+buildHome(); applyWalls(); renderNotifs(); tick(); setInterval(tick, 1000);
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+</script>
+</body>
+</html>
