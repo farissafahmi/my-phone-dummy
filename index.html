@@ -23,6 +23,8 @@
   #status .l{position:absolute;left:49px;top:19px}
   #status .r{position:absolute;right:29px;top:21px;display:flex;gap:6px;align-items:center}
   #sbC{display:none}
+  #convo.drop::after{content:'Drop photos to send';position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+    background:rgba(10,132,255,.25);border:3px dashed #0a84ff;font-size:20px;font-weight:600;pointer-events:none}
   #phone[data-screen="lock"] #sbT{display:none}
   #phone[data-screen="lock"] #sbC{display:inline}
   .batt{position:relative;width:28px;height:13px;border-radius:4px;display:grid;place-items:center;
@@ -698,16 +700,50 @@ const KEY_LABEL = { instagram: 'Instagram', x: 'X', grab: 'Grab', grabperson: 'G
 const STORE_KEY = 'myphone.v2';
 const DEFAULTS = JSON.stringify({ chats: CONFIG.chats, notifs: CONFIG.notifs, wall: CONFIG.wall, apps: CONFIG.apps, dock: CONFIG.dock, x: CONFIG.x, ig: CONFIG.ig });
 let warned = false;
-function save(){
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ chats: CONFIG.chats, notifs: CONFIG.notifs, wall: CONFIG.wall, apps: CONFIG.apps, dock: CONFIG.dock, x: CONFIG.x, ig: CONFIG.ig })); }
-  catch (e) { if (!warned) { warned = true; toast('Storage full or blocked: edits will not stay after refresh'); } }
-}
-(function load(){
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && Array.isArray(s.chats)) { CONFIG.chats = s.chats; CONFIG.notifs = s.notifs || CONFIG.notifs; CONFIG.wall = s.wall || CONFIG.wall; if (Array.isArray(s.apps)) CONFIG.apps = s.apps; if (Array.isArray(s.dock)) CONFIG.dock = s.dock; if (s.x) CONFIG.x = s.x; if (s.ig) CONFIG.ig = s.ig; }
-  } catch (e) {}
+/* Edits are kept in IndexedDB (room for hundreds of photos). localStorage (about 5MB) is only
+   used if IndexedDB is unavailable, and is read once to move older saves across. */
+const snap = () => JSON.stringify({ chats: CONFIG.chats, notifs: CONFIG.notifs, wall: CONFIG.wall, apps: CONFIG.apps, dock: CONFIG.dock, x: CONFIG.x, ig: CONFIG.ig });
+const DB = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    const r = indexedDB.open('myphone', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+  }));
+  const run = (mode, fn) => open().then(db => new Promise((res, rej) => {
+    const t = db.transaction('kv', mode), q = fn(t.objectStore('kv'));
+    t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error);
+  }));
+  return { get: k => run('readonly', st => st.get(k)), set: (k, v) => run('readwrite', st => st.put(v, k)) };
 })();
+let useIDB = true, dbReady = false, saveT = null;
+function storeWarn(){ if (!warned) { warned = true; toast('Storage full or blocked: edits will not stay after refresh'); } }
+function saveLS(){ try { localStorage.setItem(STORE_KEY, snap()); } catch (e) { storeWarn(); } }
+function flushSave(){
+  clearTimeout(saveT); saveT = null;
+  if (!dbReady) { saveT = setTimeout(flushSave, 100); return; }
+  if (!useIDB) return saveLS();
+  DB.set(STORE_KEY, snap()).then(() => { try { localStorage.removeItem(STORE_KEY); } catch (e) {} }, () => { useIDB = false; saveLS(); });
+}
+function save(){ clearTimeout(saveT); saveT = setTimeout(flushSave, 250); }
+addEventListener('pagehide', () => { if (saveT) flushSave(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) flushSave(); });
+function useSaved(s){
+  if (!s || !Array.isArray(s.chats)) return false;
+  CONFIG.chats = s.chats; CONFIG.notifs = s.notifs || CONFIG.notifs; CONFIG.wall = s.wall || CONFIG.wall; if (Array.isArray(s.apps)) CONFIG.apps = s.apps; if (Array.isArray(s.dock)) CONFIG.dock = s.dock; if (s.x) CONFIG.x = s.x; if (s.ig) CONFIG.ig = s.ig;
+  return true;
+}
+let hadLS = false;
+(function load(){ try { hadLS = useSaved(JSON.parse(localStorage.getItem(STORE_KEY))); } catch (e) {} })();
+function loadDB(){ /* runs after the first paint; redraws if IndexedDB holds newer edits */
+  DB.get(STORE_KEY).then(v => {
+    let s = null; try { s = v ? JSON.parse(v) : null; } catch (e) {}
+    dbReady = true;
+    if (useSaved(s)) { ensureSettings(); buildHome(); applyWalls(); renderNotifs(); renderMsgs(); }
+    else if (hadLS) flushSave(); /* first visit after the update: move the old save into IndexedDB */
+  }, () => { useIDB = false; dbReady = true; });
+}
 function ensureSettings(){ /* the Settings icon must always exist, it is the only door to the editor */
   if (![...CONFIG.apps, ...CONFIG.dock].some(a => a.key === 'settings') && CONFIG.apps.length < 24) CONFIG.apps.push({ key: 'settings', name: 'Settings', badge: 0, cloud: false });
 }
@@ -935,14 +971,15 @@ function cycleSender(){
   else { const i = c.members.findIndex(m => m.id === sendFrom); if (i < 0 || i >= c.members.length - 1) sendAs = true; else sendFrom = c.members[i + 1].id; }
   updatePov();
 }
-const plusBtn = document.querySelector('#convo .plus'); let plusT = null, plusLong = false;
-plusBtn.addEventListener('pointerdown', () => { plusLong = false; clearTimeout(plusT); plusT = setTimeout(() => { plusLong = true; plusT = null; showPlusMenu(); }, 450); });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(t => plusBtn.addEventListener(t, () => { clearTimeout(plusT); plusT = null; }));
-plusBtn.addEventListener('click', () => { if (plusLong) { plusLong = false; return; } togglePov(); });
+const plusBtn = document.querySelector('#convo .plus');
+plusBtn.addEventListener('click', () => { if ($('cvMenu').classList.contains('show')) return hideMenu(); showPlusMenu(); menuStamp = 0; /* opened by a finished tap: no ghost-tap guard needed */ });
 function showPlusMenu(){
   const c = cur(), menu = $('cvMenu'); menu.innerHTML = '';
-  const items = [['Photo', () => pickPhoto(sendPhoto)], ['Time stamp', () => { c.msgs.push({ sep: 'Today ' + fmtT(new Date()) }); save(); renderConvo(c); }]];
-  if (c.group && (c.members || []).length) {
+  const items = [['Photos', () => pickPhotos(sendPhoto, CHAT_MAX)], ['Time stamp', () => { c.msgs.push({ sep: 'Today ' + fmtT(new Date()) }); save(); renderConvo(c); }]];
+  if (!c.group || !(c.members || []).length) {
+    items.push([(sendAs ? '✓ ' : '') + 'Send as Me', () => { sendAs = true; updatePov(); }]);
+    items.push([(!sendAs ? '✓ ' : '') + 'Send as Them', () => { sendAs = false; updatePov(); }]);
+  } else {
     items.push([(sendAs ? '✓ ' : '') + 'Send as Me', () => { sendAs = true; updatePov(); }]);
     c.members.forEach(m => items.push([(!sendAs && sendFrom === m.id ? '✓ ' : '') + 'Send as ' + m.name, () => { sendAs = false; sendFrom = m.id; updatePov(); }]));
   }
@@ -950,6 +987,7 @@ function showPlusMenu(){
   menu.append(h('div', { class: 'cb2', onclick: () => { if (menuReady()) hideMenu(); } }), box); menu.classList.add('show'); menuStamp = Date.now();
   box.style.width = '210px'; box.style.left = '16px'; box.style.top = Math.max(70, 844 - 26 - 42 - items.length * 46 - 14) + 'px';
 }
+const CHAT_MAX = 1024;
 function sendPhoto(img, iw, ih){
   const c = cur(); if (!c) return;
   const msg = { me: sendAs, t: '', img, iw, ih };
@@ -1030,6 +1068,18 @@ cvBox.addEventListener('pointermove', e => { if (lpTimer && lpStart && Math.hypo
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cvBox.addEventListener(t, () => { clearTimeout(lpTimer); lpTimer = null; }));
 cvBox.addEventListener('contextmenu', e => { const mel = e.target.closest('.gname,.gav'); if (mel && mel._mem) { e.preventDefault(); clearTimeout(lpTimer); renameMember(mel._mem); return; } const el = e.target.closest('.b,.sep'); if (!el || !el._m) return; e.preventDefault(); clearTimeout(lpTimer); showMenu(el); });
 
+/* paste (Ctrl/Cmd+V) or drag photos into an open chat */
+const chatOpen = () => openId != null && $('convo').classList.contains('open');
+document.addEventListener('paste', e => {
+  if (!chatOpen()) return;
+  const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type));
+  if (!files.length) return;
+  e.preventDefault(); addPhotos(files, sendPhoto, CHAT_MAX);
+});
+const cvWin = $('convo');
+['dragenter', 'dragover'].forEach(t => cvWin.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); cvWin.classList.add('drop'); } }));
+cvWin.addEventListener('dragleave', e => { if (!cvWin.contains(e.relatedTarget)) cvWin.classList.remove('drop'); });
+cvWin.addEventListener('drop', e => { e.preventDefault(); cvWin.classList.remove('drop'); if (chatOpen() && e.dataTransfer) addPhotos(e.dataTransfer.files, sendPhoto, CHAT_MAX); });
 $('inp').addEventListener('input', () => $('sendBtn').classList.toggle('has', !!$('inp').value.trim()));
 $('inp').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
 $('sendBtn').onclick = () => $('inp').value.trim() ? sendMsg() : togglePov();
@@ -1136,22 +1186,37 @@ function pickImage(w, hgt, cb){
   f.click();
 }
 
-function pickPhoto(cb, max){
-  const f = mkFile('image/*');
-  f.onchange = () => {
-    const file = f.files[0]; if (!file) return;
+function loadPhoto(file, max){ /* resolves [dataURL, width, height], shrunk to max px on the long side */
+  return new Promise((res, rej) => {
     const r = new FileReader();
+    r.onerror = rej;
     r.onload = () => {
       const img = new Image();
+      img.onerror = rej;
       img.onload = () => {
         const k = Math.min(1, (max || 640) / Math.max(img.width, img.height)), w = Math.round(img.width * k), hh = Math.round(img.height * k);
         const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(img, 0, 0, w, hh);
-        cb(cv.toDataURL('image/jpeg', .8), w, hh);
+        res([cv.toDataURL('image/jpeg', .8), w, hh]);
       };
       img.src = r.result;
     };
     r.readAsDataURL(file);
-  };
+  });
+}
+function pickPhoto(cb, max){
+  const f = mkFile('image/*');
+  f.onchange = () => { const file = f.files[0]; if (file) loadPhoto(file, max).then(a => cb(...a), () => toast('Could not open that photo')); };
+  f.click();
+}
+async function addPhotos(files, cb, max){ /* in order, one by one, so they land in the order picked */
+  const list = [...files].filter(x => /^image\//.test(x.type)); let bad = 0;
+  for (const file of list) { try { cb(...await loadPhoto(file, max)); } catch (e) { bad++; } }
+  if (bad) toast(bad === 1 ? 'One photo could not be opened' : bad + ' photos could not be opened');
+  return list.length - bad;
+}
+function pickPhotos(cb, max){
+  const f = mkFile('image/*'); f.multiple = true;
+  f.onchange = () => { if (f.files.length) addPhotos(f.files, cb, max); };
   f.click();
 }
 function applyConfig(){ applyWalls(); renderNotifs(); renderMsgs(); buildHome(); save(); }
@@ -1994,6 +2059,7 @@ function openIG(){ igTab = 'profile'; renderIG(); $('igapp').classList.add('open
 
 /* ---------- start ---------- */
 buildHome(); applyWalls(); renderNotifs(); tick(); setInterval(tick, 1000);
+loadDB();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 </script>
 </body>
